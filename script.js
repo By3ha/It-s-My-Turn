@@ -1,0 +1,619 @@
+(() => {
+const TIME = 40, FINISH_AT = 15, POINTS = 100;
+const MIN_TEAMS = 2, MAX_TEAMS = 6;
+// team colours on offer (the first three are the defaults); teams can also pick any custom colour
+const PALETTE = [
+  { name:"Green",  hex:"#228b22" }, { name:"Orange", hex:"#ff7a1a" }, { name:"Red",    hex:"#a4161a" },
+  { name:"Blue",   hex:"#2f6bff" }, { name:"Purple", hex:"#8b5cf6" }, { name:"Gold",   hex:"#d4a017" },
+  { name:"Teal",   hex:"#0fa3a3" }, { name:"Pink",   hex:"#e0457b" }, { name:"Silver", hex:"#9ea3ad" }
+];
+// saved per signed-in user, so each account (or guest) keeps its own teams and question history
+let PREFS_KEY = "hereiam.prefs", SEEN_KEY = "hereiam.seen";
+
+const LINES = {
+  idle: ["Take your time… but not too much.", "I believe in you. Mostly.", "Trust your gut. Unless it’s hungry.", "No pressure. Everyone’s just watching.", "Think it through. I’ll wait. For 40 seconds."],
+  multi: ["Careful — more than one answer is right here.", "Find them all. One wrong tap and it’s over.", "This one has company. Spot every right answer."],
+  nervous: ["Tick tock! I’m sweating!", "Hurry, hurry, hurry!", "Ten seconds! I can’t watch!", "Pick something! Anything!"],
+  happy: ["Genius alert!", "Big brain energy.", "Somebody call NASA.", "That was smooth.", "Chef’s kiss."],
+  sad: ["Ouch. That one hurt.", "So close. Well… not really.", "I’m not crying, you’re crying.", "That answer took a wrong turn."],
+  timeout: ["Hello? Anybody there?", "The clock wins this round.", "Time’s up! I aged a year."],
+  party: ["What a game. I need a nap.", "Best. Game. Ever.", "Confetti for everyone!"]
+};
+const ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const ICON_NO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+
+const $ = id => document.getElementById(id);
+const els = {
+  teams:$("teams"), stage:$("stage"), metaCat:$("meta-cat"), metaCatIcon:$("meta-cat-icon"), metaCatName:$("meta-cat-name"),
+  metaNum:$("meta-num"), metaHint:$("meta-hint"),
+  timer:$("timer"), timerBar:$("timer-bar"), timerNum:$("timer-num"), mascot:$("mascot"), bubble:$("bubble"),
+  question:$("question"), answers:$("answers"), feedback:$("feedback"), fbIcon:$("fb-icon"), fbTitle:$("fb-title"), fbMsg:$("fb-msg"), next:$("next-btn"),
+  setup:$("setup"), teamSetup:$("team-setup"), summary:$("summary"), start:$("start-btn"), bankTotal:$("bank-total"),
+  turn:$("turn"), turnCard:$("turn-card"), turnAvatar:$("turn-avatar"), turnPre:$("turn-pre"), turnName:$("turn-name"),
+  end:$("end"), endTitle:$("end-title"), endSub:$("end-sub"), podium:$("podium")
+};
+const RING = 2 * Math.PI * 42;
+els.timerBar.style.strokeDasharray = RING;
+
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const svg = paths => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+const fmt = n => n.toLocaleString("en-US");
+const initial = name => (name.trim().replace(/^team\s+/i, "")[0] || "?").toUpperCase();
+function soft(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+// blend a colour toward white (to=255) or black (to=0)
+function mix(hex, to, t) { const n = parseInt(hex.slice(1), 16); return "#" + [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v + (to - v) * t).toString(16).padStart(2, "0")).join(""); }
+const colorVars = hex => `--tc:${hex};--tg:linear-gradient(135deg,${mix(hex, 255, .22)} 0%,${hex} 55%,${mix(hex, 0, .35)} 100%);--tglow:${soft(hex, .42)}`;
+const teamVars = i => colorVars(S.teams[i].color);
+const colorName = hex => { const p = PALETTE.find(c => c.hex === hex); return p ? p.name : null; };
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function load(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; } }
+function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+
+/* ---------- question bank ---------- */
+const CATS = window.HereImBank.cats;
+const CAT = {}; CATS.forEach(c => { CAT[c.id] = c; });
+const BANK = window.HereImBank.build();
+const COUNT = {}; BANK.forEach(q => { COUNT[q.cat] = (COUNT[q.cat] || 0) + 1; });
+els.bankTotal.textContent = fmt(BANK.length);
+
+/* ---------- sound effects (synthesized, no files) ---------- */
+let actx = null, master = null, muted = false, unlocked = false;
+// iPhone/iPad: play through the speaker even when the silent switch is on (Safari 16.4+)
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+function audio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { actx = new AC(); } catch (e) { return null; }
+    master = actx.createGain(); master.gain.value = .55; master.connect(actx.destination);
+  }
+  // "interrupted" happens on iOS after a phone call or switching apps
+  if (actx.state !== "running" && actx.resume) actx.resume().catch(() => {});
+  return actx;
+}
+// Mobile browsers only allow sound after a tap: play one silent sample on the first touch/click
+function unlockAudio() {
+  const a = audio(); if (!a) return;
+  if (!unlocked) {
+    const src = a.createBufferSource();
+    src.buffer = a.createBuffer(1, 1, 22050);
+    src.connect(a.destination);
+    if (src.start) src.start(0); else if (src.noteOn) src.noteOn(0);
+    unlocked = true;
+  }
+}
+["pointerdown", "touchend", "mousedown", "keydown"].forEach(ev => document.addEventListener(ev, unlockAudio, { passive:true }));
+function tone({ f = 440, to = 0, d = .2, type = "sine", t = 0, v = .25, vib = 0, cut = 0 }) {
+  if (muted) return;
+  const a = audio(); if (!a) return;
+  const now = a.currentTime + t, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, now);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, now + d);
+  if (vib) {
+    const lfo = a.createOscillator(), depth = a.createGain();
+    lfo.frequency.value = vib; depth.gain.value = f * .035;
+    // connect() calls are not chained: older Safari returns undefined from connect()
+    lfo.connect(depth); depth.connect(o.frequency); lfo.start(now); lfo.stop(now + d + .05);
+  }
+  g.gain.setValueAtTime(.0001, now);
+  g.gain.exponentialRampToValueAtTime(v, now + .02);
+  g.gain.setValueAtTime(v, now + Math.max(.03, d - .08));
+  g.gain.exponentialRampToValueAtTime(.0001, now + d);
+  if (cut) { const fl = a.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = cut; o.connect(fl); fl.connect(g); }
+  else o.connect(g);
+  g.connect(master); o.start(now); o.stop(now + d + .05);
+}
+const sfx = {
+  pop:     () => tone({ f:700, to:260, d:.09, v:.22 }),
+  toggle:  on => tone({ f:on ? 900 : 600, to:on ? 1300 : 400, d:.07, type:"triangle", v:.14 }),
+  honk:    () => { tone({ f:233, to:200, d:.18, type:"sawtooth", v:.16, cut:1400 }); tone({ f:233, to:180, d:.28, type:"sawtooth", v:.16, cut:1400, t:.22 }); },
+  correct: () => { [523, 659, 784, 1047].forEach((f, i) => tone({ f, d:.13, type:"square", t:i * .08, v:.1 }));
+                   tone({ f:1568, to:2637, d:.35, type:"triangle", t:.34, v:.14 }); tone({ f:2093, d:.08, type:"sine", t:.62, v:.12 }); tone({ f:2637, d:.08, type:"sine", t:.7, v:.1 }); },
+  partial: () => { tone({ f:880, to:1320, d:.14, type:"triangle", v:.18 }); tone({ f:1320, d:.1, type:"sine", t:.12, v:.12 }); },
+  wrong:   () => { [392, 370, 349].forEach((f, i) => tone({ f, to:f * .97, d:.36, type:"sawtooth", t:i * .4, v:.17, cut:900 }));
+                   tone({ f:330, to:300, d:1.1, type:"sawtooth", t:1.2, v:.17, cut:900, vib:7 }); },
+  timeout: () => { tone({ f:110, d:.65, type:"square", v:.13, cut:700 }); tone({ f:116, d:.65, type:"square", v:.1, cut:700 });
+                   tone({ f:620, to:80, d:.55, t:.75, v:.3, vib:16 }); },
+  tick:    urgent => tone({ f:urgent ? 1500 : 1050, d:.05, type:"square", v:.05 }),
+  whistle: () => { tone({ f:450, to:1600, d:.45, v:.18, vib:9 }); tone({ f:1600, to:700, d:.25, t:.47, v:.14 }); },
+  win:     () => { [[523,.14],[523,.14],[523,.14],[659,.3],[587,.14],[659,.14],[784,.55]].reduce((t, [f, d]) => { tone({ f, d, type:"square", t, v:.1 }); tone({ f:f / 2, d, type:"triangle", t, v:.12 }); return t + d + .02; }, 0);
+                   tone({ f:1047, to:2093, d:.6, type:"triangle", t:1.7, v:.12 }); }
+};
+
+/* ---------- confetti ---------- */
+const cv = $("confetti"), cx = cv.getContext("2d");
+let parts = [], raf = 0;
+function sizeCanvas() { const r = window.devicePixelRatio || 1; cv.width = innerWidth * r; cv.height = innerHeight * r; cx.setTransform(r, 0, 0, r, 0, 0); }
+sizeCanvas(); addEventListener("resize", sizeCanvas);
+// iPad/phone rotation: the new size is only final a moment after the event
+addEventListener("orientationchange", () => setTimeout(sizeCanvas, 300));
+function confetti(x, y, n = 80, spread = 1) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cols = ["#16c172", "#3b6cff", "#ff7a1a", "#8b5cf6", "#ffc83d", "#ff3b6b", "#5ac8fa"];
+  for (let i = 0; i < n; i++) {
+    const ang = Math.random() * Math.PI * 2, sp = (3 + Math.random() * 7) * spread;
+    parts.push({ x, y, vx:Math.cos(ang) * sp, vy:Math.sin(ang) * sp - 6, w:6 + Math.random() * 6, h:4 + Math.random() * 4,
+      r:Math.random() * 6, vr:(Math.random() - .5) * .4, c:pick(cols), life:120 + Math.random() * 60 });
+  }
+  if (!raf) raf = requestAnimationFrame(drawConfetti);
+}
+function drawConfetti() {
+  cx.clearRect(0, 0, innerWidth, innerHeight);
+  parts = parts.filter(p => p.life > 0 && p.y < innerHeight + 40);
+  for (const p of parts) {
+    p.vy += .25; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life--;
+    cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.globalAlpha = Math.min(1, p.life / 40);
+    cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cx.restore();
+  }
+  raf = parts.length ? requestAnimationFrame(drawConfetti) : 0;
+}
+
+/* ---------- game state ---------- */
+const S = { teams:[], cur:0, phase:"setup", q:null, found:new Set(), next:null, used:new Set() };
+let timerId = 0, endAt = 0, lastSec = -1, bannerId = 0, pausedLeft = 0;
+
+// Pause the clock if the screen locks or the player switches apps/tabs, so nobody loses a question to a phone call
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (S.phase === "question" && timerId) { pausedLeft = Math.max(0, endAt - performance.now()); stopTimer(); }
+  } else {
+    if (actx) audio();
+    if (S.phase === "question" && pausedLeft > 0) {
+      endAt = performance.now() + pausedLeft; pausedLeft = 0;
+      tickTimer(); timerId = setInterval(tickTimer, 100);
+    }
+  }
+});
+
+function setMood(mood, line) {
+  els.mascot.setAttribute("data-mood", mood);
+  // restart one-shot animations
+  els.mascot.style.animation = "none"; void els.mascot.getBoundingClientRect(); els.mascot.style.animation = "";
+  if (line) { els.bubble.textContent = line; els.bubble.style.animation = "none"; void els.bubble.offsetWidth; els.bubble.style.animation = ""; }
+}
+
+function renderTeams(bumpIdx = -1) {
+  const n = S.teams.length;
+  // on phones the scoreboard is a grid: 2×2 for four teams, otherwise up to three per row
+  els.teams.style.setProperty("--cols", n === 4 ? 2 : Math.min(n, 3));
+  els.teams.classList.toggle("many", n > 3);
+  els.teams.innerHTML = S.teams.map((t, i) => {
+    const active = i === S.cur && S.phase !== "end" && S.phase !== "setup";
+    const topics = t.cats ? `${t.cats.length} ${t.cats.length === 1 ? "topic" : "topics"}` : "";
+    return `<div class="team${active ? " active" : ""}${i === bumpIdx ? " bump" : ""}" style="${teamVars(i)}">
+      ${active ? '<span class="playing">Playing</span>' : ""}
+      <div class="team-top"><span class="avatar">${esc(initial(t.name))}</span>
+        <div class="tinfo"><div class="tname">${esc(t.name)}</div><div class="tsub">${topics}${t.streak >= 2 ? ` · <span class="streak">${t.streak} in a row</span>` : ""}</div></div></div>
+      <div class="tscore">${t.score}<small>pts</small></div>
+      <div class="bar15">${Array.from({ length:FINISH_AT }, (_, k) => `<span class="seg ${t.results[k] || ""}"></span>`).join("")}</div>
+    </div>`;
+  }).join("");
+}
+
+function startTimer() {
+  stopTimer(); pausedLeft = 0;
+  endAt = performance.now() + TIME * 1000; lastSec = -1;
+  tickTimer(); timerId = setInterval(tickTimer, 100);
+}
+function stopTimer() { clearInterval(timerId); timerId = 0; }
+function tickTimer() {
+  const ms = Math.max(0, endAt - performance.now()), sec = Math.ceil(ms / 1000);
+  els.timerBar.style.strokeDashoffset = RING * (1 - ms / (TIME * 1000));
+  els.timer.classList.toggle("warn", sec <= 20 && sec > 10);
+  els.timer.classList.toggle("danger", sec <= 10);
+  if (sec !== lastSec) {
+    lastSec = sec; els.timerNum.textContent = sec;
+    if (sec <= 10 && sec > 0) sfx.tick(sec <= 5);
+    if (sec === 10 && S.found.size === 0) setMood("nervous", pick(LINES.nervous));
+  }
+  if (ms <= 0) { stopTimer(); fail(null); }
+}
+
+/* questions not seen on this device come first; the rest follow once a team's topics have all been played */
+function buildQueue(cats) {
+  const seen = new Set(load(SEEN_KEY, []));
+  const pool = BANK.filter(q => cats.includes(q.cat));
+  let fresh = pool.filter(q => !seen.has(q.id));
+  if (fresh.length < FINISH_AT * 3) {
+    const keep = Array.from(seen).filter(id => !cats.includes(id.split(":")[0]));
+    save(SEEN_KEY, keep);
+    fresh = pool;
+  }
+  return shuffle(fresh);
+}
+function markSeen(id) {
+  const seen = load(SEEN_KEY, []);
+  seen.push(id);
+  save(SEEN_KEY, seen);
+}
+// each team draws only from its own topics; S.used stops two teams getting the same question in one game
+function draw(t) {
+  for (let pass = 0; pass < 2; pass++) {
+    while (t.queue.length) { const q = t.queue.pop(); if (!S.used.has(q.id)) return q; }
+    t.queue = buildQueue(t.cats);
+  }
+  return pick(BANK.filter(q => t.cats.includes(q.cat)));
+}
+
+function showQuestion() {
+  const t = S.teams[S.cur];
+  const raw = draw(t);
+  S.used.add(raw.id); markSeen(raw.id);
+  // shuffle answer order every time a question is shown
+  const order = shuffle([0, 1, 2, 3]);
+  S.q = { id:raw.id, cat:raw.cat, q:raw.q, a:order.map(i => raw.a[i]), c:order.map((i, k) => raw.c.includes(i) ? k : -1).filter(k => k >= 0) };
+  S.found = new Set(); S.phase = "question";
+
+  const cat = CAT[S.q.cat];
+  els.metaCat.style.setProperty("--cc", cat.color);
+  els.metaCat.style.setProperty("--cs", soft(cat.color, .12));
+  els.metaCatIcon.innerHTML = svg(cat.icon);
+  els.metaCatName.textContent = cat.name;
+  els.stage.setAttribute("style", teamVars(S.cur));
+  els.metaNum.textContent = `${t.name} · Question ${t.played + 1} of ${FINISH_AT}`;
+  const multi = S.q.c.length > 1;
+  els.metaHint.textContent = multi ? `Select all ${S.q.c.length} correct answers` : "One correct answer";
+  els.metaHint.classList.toggle("multi", multi);
+  els.question.textContent = S.q.q;
+  els.answers.innerHTML = S.q.a.map((txt, i) =>
+    `<button class="ans" type="button" id="ans-${i}" data-i="${i}"><span class="letter">${"ABCD"[i]}</span><span class="atext">${esc(txt)}</span></button>`).join("");
+  els.feedback.hidden = true;
+  els.stage.classList.remove("shake", "enter"); void els.stage.offsetWidth; els.stage.classList.add("enter");
+  setMood("idle", pick(multi ? LINES.multi : LINES.idle));
+  renderTeams();
+  startTimer();
+}
+
+function choose(i) {
+  if (S.phase !== "question") return;
+  const btn = els.answers.children[i];
+  if (!btn || btn.disabled) return;
+  if (S.q.c.includes(i)) {
+    btn.classList.add("right"); btn.disabled = true; S.found.add(i);
+    if (S.found.size === S.q.c.length) success(btn);
+    else { sfx.partial(); setMood("happy", `Nice. ${S.q.c.length - S.found.size} more to find.`); }
+  } else fail(i);
+}
+
+function lockAnswers() {
+  [...els.answers.children].forEach(b => { b.disabled = true; if (!b.classList.contains("right") && !b.classList.contains("wrong")) b.classList.add("dim"); });
+}
+function findNext(from) {
+  const n = S.teams.length;
+  for (let k = 0; k < n; k++) { const i = (from + k) % n; if (S.teams[i].played < FINISH_AT) return i; }
+  return null;
+}
+// the game ends as soon as any team has played 15 questions
+function decideNext(t, keepTurn) {
+  if (t.played >= FINISH_AT) return null;
+  return keepTurn ? S.cur : findNext(S.cur + 1);
+}
+
+function success(btn) {
+  stopTimer(); S.phase = "reveal";
+  const t = S.teams[S.cur];
+  t.score += POINTS; t.streak++; t.results[t.played] = "ok"; t.played++;
+  lockAnswers(); sfx.correct();
+  const r = btn.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 90);
+  S.next = decideNext(t, true);
+  const msg = S.next === null ? `+${POINTS} points. ${t.name} has played ${FINISH_AT} questions — that ends the game!` : `+${POINTS} points. ${t.name} keeps the turn.`;
+  setMood("happy", t.streak >= 3 ? `${t.streak} in a row! Unstoppable.` : pick(LINES.happy));
+  showFeedback("good", pick(["Correct", "Nailed it", "Spot on", "That’s right"]), msg);
+  renderTeams(S.cur);
+}
+
+function fail(i) {
+  stopTimer(); S.phase = "reveal";
+  const t = S.teams[S.cur];
+  t.streak = 0; t.results[t.played] = "no"; t.played++;
+  if (i !== null) els.answers.children[i].classList.add("wrong");
+  lockAnswers();
+  setTimeout(() => S.q.c.forEach(k => { const b = els.answers.children[k]; if (b && !b.classList.contains("right")) { b.classList.remove("dim"); b.classList.add("right"); } }), i === null ? 300 : 900);
+  els.stage.classList.remove("shake"); void els.stage.offsetWidth; els.stage.classList.add("shake");
+  if (i === null) { sfx.timeout(); setMood("shocked", pick(LINES.timeout)); } else { sfx.wrong(); setMood("sad", pick(LINES.sad)); }
+  S.next = decideNext(t, false);
+  const msg = S.next === null ? `${t.name} has played ${FINISH_AT} questions — that ends the game.` : `Turn passes to ${S.teams[S.next].name}.`;
+  showFeedback("bad", i === null ? "Time’s up" : pick(["Wrong", "Not quite", "Nope", "Oops"]), msg);
+  renderTeams();
+}
+
+function showFeedback(kind, title, msg) {
+  els.feedback.className = "feedback " + kind; els.feedback.hidden = false;
+  els.fbIcon.innerHTML = kind === "good" ? ICON_OK : ICON_NO;
+  els.fbTitle.textContent = title; els.fbMsg.textContent = msg;
+  els.next.textContent = S.next === null ? "See results" : S.next === S.cur ? "Next question" : `Hand over to ${S.teams[S.next].name}`;
+  setTimeout(() => { if (S.phase === "reveal") els.next.focus({ preventScroll:true }); }, 50);
+}
+
+function proceed() {
+  if (S.phase !== "reveal") return;
+  sfx.pop();
+  if (S.next === null) return endGame();
+  if (S.next !== S.cur) { S.cur = S.next; showTurn("Next up"); } else showQuestion();
+}
+
+function showTurn(pre) {
+  S.phase = "banner"; renderTeams();
+  const t = S.teams[S.cur];
+  els.turnPre.textContent = pre; els.turnName.textContent = t.name; els.turnAvatar.textContent = initial(t.name);
+  els.turnCard.setAttribute("style", teamVars(S.cur));
+  els.turn.hidden = false; sfx.whistle();
+  clearTimeout(bannerId);
+  bannerId = setTimeout(() => { els.turn.hidden = true; showQuestion(); }, 1700);
+}
+
+function endGame() {
+  S.phase = "end"; stopTimer(); renderTeams();
+  const ranked = S.teams.map((t, i) => Object.assign({}, t, { i })).sort((a, b) => b.score - a.score);
+  const top = ranked.filter(t => t.score === ranked[0].score);
+  els.endTitle.textContent = top.length === 1 ? `${top[0].name} wins` : top.length === 2 ? `${top[0].name} & ${top[1].name} tie` : top.length === S.teams.length ? "Everyone ties" : `${top.length}-way tie`;
+  els.endSub.textContent = ranked[0].score === 0 ? "Zero points all round. The host is speechless." : pick(LINES.party);
+  let rank = 0, prev = null;
+  els.podium.innerHTML = ranked.map((t, k) => {
+    if (t.score !== prev) { rank = k + 1; prev = t.score; }
+    const right = t.results.filter(r => r === "ok").length;
+    return `<li style="${teamVars(t.i)}"><span class="rank">${rank}</span><span class="pname">${esc(t.name)} <small>· ${right}/${t.played} right</small></span><span class="pscore">${t.score}</span></li>`;
+  }).join("");
+  els.end.hidden = false;
+  setMood("party", pick(LINES.party));
+  sfx.win();
+  [0, 400, 900].forEach(d => setTimeout(() => confetti(innerWidth * (.2 + Math.random() * .6), innerHeight * .35, 120, 1.4), d));
+}
+
+/* ---------- setup: number of teams, then each team's name, colour and topics ---------- */
+const allIds = CATS.map(c => c.id);
+const defaultTeam = i => ({ name:"Team " + PALETTE[i].name, color:PALETTE[i].hex, cats:allIds.slice() });
+// setup keeps all six slots, so lowering the team count and raising it again doesn't lose anything
+let setup = { count:3, teams:[] };
+function loadSetup() {
+  const p = load(PREFS_KEY, {});
+  const saved = Array.isArray(p.teams) ? p.teams : [];
+  setup = {
+    count:Math.min(MAX_TEAMS, Math.max(MIN_TEAMS, p.count || 3)),
+    teams:Array.from({ length:MAX_TEAMS }, (_, i) => {
+      const d = defaultTeam(i), s = saved[i] || {};
+      return { name:s.name || d.name, color:/^#[0-9a-f]{6}$/i.test(s.color || "") ? s.color.toLowerCase() : d.color, cats:new Set(Array.isArray(s.cats) ? s.cats.filter(id => allIds.includes(id)) : d.cats) };
+    })
+  };
+}
+function saveSetup() {
+  save(PREFS_KEY, { count:setup.count, teams:setup.teams.map(t => ({ name:t.name, color:t.color, cats:allIds.filter(id => t.cats.has(id)) })) });
+}
+
+function renderSetup() {
+  $("team-count").innerHTML = Array.from({ length:MAX_TEAMS - MIN_TEAMS + 1 }, (_, k) => {
+    const n = MIN_TEAMS + k;
+    return `<button type="button" class="step" role="radio" data-count="${n}" aria-checked="${n === setup.count}">${n}</button>`;
+  }).join("");
+  els.teamSetup.innerHTML = setup.teams.slice(0, setup.count).map((t, i) => `
+    <section class="tcard" id="tcard-${i}" style="${colorVars(t.color)}">
+      <div class="tcard-head">
+        <span class="avatar" id="setup-avatar-${i}" aria-hidden="true">${esc(initial(t.name))}</span>
+        <div class="field">
+          <label for="team-name-${i}">Team ${i + 1}</label>
+          <input type="text" id="team-name-${i}" data-team="${i}" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Team ${i + 1}" value="${esc(t.name)}">
+        </div>
+      </div>
+      <div class="tcard-body">
+        <span class="label">Colour</span>
+        <div class="swatches" id="swatches-${i}">${swatchesHtml(i)}</div>
+        <div class="tcard-row">
+          <span class="label">Question topics</span>
+          <span class="links"><button type="button" class="link-btn" data-team="${i}" data-all="1">All</button><button type="button" class="link-btn" data-team="${i}" data-all="0">None</button></span>
+        </div>
+        <div class="chips">${CATS.map(c => `<button type="button" class="chip" data-team="${i}" data-cat="${c.id}" aria-pressed="${t.cats.has(c.id)}" style="--cc:${c.color};--cs:${soft(c.color, .12)}"><span class="ci">${svg(c.icon)}</span>${c.name}</button>`).join("")}</div>
+        <div class="tcount" id="tcount-${i}"></div>
+      </div>
+    </section>`).join("");
+  for (let i = 0; i < setup.count; i++) updateTeamCount(i);
+  updateSummary();
+}
+function swatchesHtml(i) {
+  const t = setup.teams[i];
+  const takenBy = hex => setup.teams.slice(0, setup.count).findIndex((o, j) => j !== i && o.color === hex);
+  const custom = !colorName(t.color);
+  return PALETTE.map(p => {
+    const other = takenBy(p.hex);
+    const title = other >= 0 ? `${p.name} (used by ${setup.teams[other].name} — tap to swap)` : p.name;
+    return `<button type="button" class="sw${other >= 0 ? " taken" : ""}" data-team="${i}" data-color="${p.hex}" aria-pressed="${t.color === p.hex}" title="${esc(title)}" aria-label="${esc(title)}" style="--sw:${p.hex}"></button>`;
+  }).join("") +
+    `<label class="sw custom" title="Custom colour" style="--sw:${custom ? t.color : "transparent"}" aria-pressed="${custom}"><input type="color" data-team="${i}" value="${t.color}" aria-label="Custom colour for team ${i + 1}"></label>`;
+}
+function refreshColors() {
+  for (let i = 0; i < setup.count; i++) {
+    $("tcard-" + i).setAttribute("style", colorVars(setup.teams[i].color));
+    // keep the custom colour picker element alive while it is open
+    const picker = document.activeElement && document.activeElement.type === "color" && +document.activeElement.dataset.team === i;
+    if (!picker) $("swatches-" + i).innerHTML = swatchesHtml(i);
+  }
+}
+// picking a colour another team already has swaps the two teams' colours; default names follow their colour
+function setColor(i, hex) {
+  const t = setup.teams[i], old = t.color;
+  if (old === hex) return;
+  const other = setup.teams.slice(0, setup.count).findIndex((o, j) => j !== i && o.color === hex);
+  if (other >= 0) { setup.teams[other].color = old; renameIfDefault(other, hex, old); }
+  t.color = hex; renameIfDefault(i, old, hex);
+  refreshColors();
+}
+function renameIfDefault(i, oldHex, newHex) {
+  const t = setup.teams[i], oldName = colorName(oldHex), newName = colorName(newHex);
+  if (oldName && newName && t.name === "Team " + oldName) {
+    t.name = "Team " + newName;
+    const input = $("team-name-" + i); if (input) input.value = t.name;
+    const av = $("setup-avatar-" + i); if (av) av.textContent = initial(t.name);
+  }
+}
+function updateTeamCount(i) {
+  const cats = Array.from(setup.teams[i].cats), n = cats.reduce((s, c) => s + (COUNT[c] || 0), 0), el = $("tcount-" + i);
+  el.classList.toggle("warn", !cats.length);
+  el.textContent = cats.length ? `${cats.length} ${cats.length === 1 ? "topic" : "topics"} · ${fmt(n)} questions` : "Pick at least one topic";
+}
+const teamName = i => setup.teams[i].name.trim() || `Team ${i + 1}`;
+function updateSummary() {
+  const live = setup.teams.slice(0, setup.count);
+  const missing = live.map((t, i) => i).filter(i => !live[i].cats.size);
+  els.summary.classList.toggle("warn", missing.length > 0);
+  els.summary.textContent = missing.length ? `${missing.map(teamName).join(", ")} ${missing.length === 1 ? "needs" : "need"} at least one topic.` : `${setup.count} teams ready. Names, colours and topics can all differ.`;
+  els.start.disabled = missing.length > 0;
+}
+
+$("team-count").addEventListener("click", e => {
+  const b = e.target.closest(".step"); if (!b) return;
+  setup.count = +b.dataset.count; sfx.toggle(true); renderSetup();
+});
+els.teamSetup.addEventListener("click", e => {
+  const chip = e.target.closest(".chip"), link = e.target.closest(".link-btn"), sw = e.target.closest("button.sw");
+  if (sw) { setColor(+sw.dataset.team, sw.dataset.color); sfx.toggle(true); return; }
+  if (chip) {
+    const t = setup.teams[+chip.dataset.team], id = chip.dataset.cat, on = !t.cats.has(id);
+    if (on) t.cats.add(id); else t.cats.delete(id);
+    chip.setAttribute("aria-pressed", String(on)); sfx.toggle(on);
+  } else if (link) {
+    const i = +link.dataset.team, on = link.dataset.all === "1";
+    setup.teams[i].cats = new Set(on ? allIds : []);
+    els.teamSetup.querySelectorAll(`.chip[data-team="${i}"]`).forEach(c => c.setAttribute("aria-pressed", String(on)));
+    sfx.toggle(on);
+  } else return;
+  updateTeamCount(chip ? +chip.dataset.team : +link.dataset.team);
+  updateSummary();
+});
+els.teamSetup.addEventListener("input", e => {
+  const i = +e.target.dataset.team;
+  if (e.target.type === "color") { setColor(i, e.target.value.toLowerCase()); return; }
+  if (e.target.type === "text") { setup.teams[i].name = e.target.value; $("setup-avatar-" + i).textContent = initial(teamName(i)); updateSummary(); }
+});
+els.teamSetup.addEventListener("change", e => { if (e.target.type === "color") { e.target.blur(); refreshColors(); } });
+
+function newGame() {
+  const live = setup.teams.slice(0, setup.count);
+  if (live.some(t => !t.cats.size)) return;
+  live.forEach((t, i) => { t.name = teamName(i); });
+  saveSetup();
+  S.teams = live.map(t => { const cats = allIds.filter(id => t.cats.has(id)); return { name:t.name, color:t.color, cats, queue:buildQueue(cats), score:0, streak:0, played:0, results:[] }; });
+  S.used = new Set(); S.cur = 0; S.next = null;
+  els.setup.hidden = true; els.end.hidden = true;
+  showTurn("First up");
+}
+
+function openSetup() {
+  stopTimer(); clearTimeout(bannerId); S.phase = "setup";
+  els.turn.hidden = true; els.end.hidden = true;
+  renderSetup(); els.setup.hidden = false; els.setup.scrollTop = 0;
+  els.timer.classList.remove("warn", "danger");
+}
+
+/* ---------- accounts ---------- */
+const A = {
+  auth:$("auth"), splash:$("splash"), form:$("auth-form"), msg:$("auth-msg"), submit:$("auth-submit"),
+  name:$("auth-name"), nameFld:$("name-fld"), email:$("auth-email"), pass:$("auth-pass"), forgot:$("forgot-btn"),
+  google:$("google-btn"), guest:$("guest-btn"), note:$("auth-note"),
+  user:$("user"), userBtn:$("user-btn"), userAvatar:$("user-avatar"), userName:$("user-name"),
+  menu:$("user-menu"), menuName:$("menu-name"), menuEmail:$("menu-email")
+};
+let authMode = "signin", busy = false, lastUid = null;
+function setMode(mode) {
+  authMode = mode;
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.mode === mode)));
+  A.nameFld.hidden = mode !== "signup";
+  A.forgot.hidden = mode !== "signin";
+  A.submit.textContent = mode === "signup" ? "Create account" : "Sign in";
+  A.pass.setAttribute("autocomplete", mode === "signup" ? "new-password" : "current-password");
+  showMsg("");
+}
+function showMsg(text, ok) { A.msg.textContent = text || ""; A.msg.classList.toggle("ok", !!ok); }
+async function run(btn, label, fn) {
+  if (busy) return;
+  busy = true; const old = btn.innerHTML; btn.disabled = true;
+  if (label) btn.textContent = label;
+  showMsg("");
+  try { await fn(); }
+  catch (err) { const m = HereAuth.message(err); if (m) showMsg(m); }
+  finally { busy = false; btn.disabled = false; btn.innerHTML = old; }
+}
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => setMode(t.dataset.mode)));
+A.form.addEventListener("submit", e => {
+  e.preventDefault();
+  const email = A.email.value.trim(), pass = A.pass.value;
+  if (!/^\S+@\S+\.\S+$/.test(email)) { showMsg("Enter a valid email address."); A.email.focus(); return; }
+  if (pass.length < 6) { showMsg("Use a password with at least 6 characters."); A.pass.focus(); return; }
+  run(A.submit, authMode === "signup" ? "Creating account…" : "Signing in…", () =>
+    authMode === "signup" ? HereAuth.signUp(A.name.value.trim(), email, pass) : HereAuth.signIn(email, pass));
+});
+A.forgot.addEventListener("click", () => {
+  const email = A.email.value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) { showMsg("Type your email above, then tap “Forgot password?” again."); A.email.focus(); return; }
+  run(A.forgot, "Sending…", async () => { await HereAuth.resetPassword(email); showMsg(`We sent a password reset link to ${email}.`, true); });
+});
+A.google.addEventListener("click", () => run(A.google, "", () => HereAuth.google()));
+A.guest.addEventListener("click", () => run(A.guest, "Starting…", () => HereAuth.guest()));
+if (!HereAuth.configured) A.note.textContent = "Email and Google sign-in switch on once the Firebase keys are added (see SETUP.md). Guests can play now — their teams stay on this device.";
+
+A.userBtn.addEventListener("click", e => {
+  e.stopPropagation();
+  const open = A.menu.hidden;
+  A.menu.hidden = !open; A.userBtn.setAttribute("aria-expanded", String(open));
+});
+document.addEventListener("click", e => { if (!A.menu.hidden && !A.user.contains(e.target)) { A.menu.hidden = true; A.userBtn.setAttribute("aria-expanded", "false"); } });
+$("signout-btn").addEventListener("click", () => { A.menu.hidden = true; HereAuth.signOut(); });
+
+HereAuth.onChange((user, err) => {
+  A.splash.hidden = true;
+  if (err) { const m = HereAuth.message(err); if (m) showMsg(m); }
+  if (!user) {
+    lastUid = null;
+    stopTimer(); clearTimeout(bannerId); S.phase = "setup";
+    els.setup.hidden = true; els.turn.hidden = true; els.end.hidden = true;
+    A.user.hidden = true; A.pass.value = ""; setMode(authMode);
+    A.auth.hidden = false;
+    return;
+  }
+  PREFS_KEY = "hereiam.prefs." + user.uid; SEEN_KEY = "hereiam.seen." + user.uid;
+  A.auth.hidden = true; A.user.hidden = false;
+  const label = user.guest ? "Guest" : user.name;
+  A.userName.textContent = label; A.userAvatar.textContent = initial(label);
+  A.menuName.textContent = user.guest ? "Playing as a guest" : user.name;
+  A.menuEmail.textContent = user.guest ? "Sign out to create an account" : user.email;
+  if (user.uid === lastUid) return; // same person, e.g. their name was just saved
+  lastUid = user.uid;
+  loadSetup();
+  S.teams = setup.teams.slice(0, setup.count).map(t => ({ name:t.name, color:t.color, score:0, streak:0, played:0, results:[] }));
+  renderTeams(); openSetup();
+});
+
+/* ---------- wiring ---------- */
+$("setup-form").addEventListener("submit", e => { e.preventDefault(); audio(); sfx.honk(); newGame(); });
+els.answers.addEventListener("click", e => { const b = e.target.closest(".ans"); if (b) choose(+b.dataset.i); });
+els.next.addEventListener("click", proceed);
+$("again-btn").addEventListener("click", () => { sfx.pop(); openSetup(); });
+$("restart-btn").addEventListener("click", () => { sfx.pop(); openSetup(); });
+$("mute-btn").addEventListener("click", e => {
+  muted = !muted;
+  e.currentTarget.setAttribute("aria-pressed", String(muted));
+  e.currentTarget.setAttribute("aria-label", muted ? "Sound off" : "Sound on");
+  $("wave").style.display = muted ? "none" : "";
+  if (!muted) { audio(); sfx.pop(); }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input")) return;
+  if (e.key === "Escape" && !A.menu.hidden) { A.menu.hidden = true; A.userBtn.setAttribute("aria-expanded", "false"); return; }
+  if (S.phase === "question") {
+    const k = "1234".indexOf(e.key) >= 0 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase());
+    if (k >= 0 && e.key.length === 1) { e.preventDefault(); choose(k); }
+  } else if (S.phase === "reveal" && (e.key === "Enter" || e.key === " ")) {
+    e.preventDefault(); proceed();
+  }
+});
+
+// a sample question behind the setup page
+const sample = BANK[0], sc = CAT[sample.cat];
+els.metaCat.style.setProperty("--cc", sc.color); els.metaCat.style.setProperty("--cs", soft(sc.color, .12));
+els.metaCatIcon.innerHTML = svg(sc.icon); els.metaCatName.textContent = sc.name;
+els.question.textContent = sample.q;
+els.answers.innerHTML = sample.a.map((txt, i) => `<button class="ans" type="button" disabled><span class="letter">${"ABCD"[i]}</span><span class="atext">${esc(txt)}</span></button>`).join("");
+})();

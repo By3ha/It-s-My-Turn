@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="theme-color" content="#000000">
+  <meta name="format-detection" content="telephone=no">
+  <!-- "Add to Home Screen" on iPhone/iPad and Android opens it full screen like an app -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Here I am">
+  <meta name="description" content="A team trivia game show: 30,030 questions across 11 topics, 2 to 6 teams.">
+  <title>Here I am</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4" fill="currentColor" stroke="none"/></svg>
+      </span>
+      <span class="brand-name">Here I am</span>
+    </div>
+    <div class="tools">
+      <button class="icon-btn" id="mute-btn" type="button" aria-pressed="false" aria-label="Sound on">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor"/><path id="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+      </button>
+      <button class="ghost-btn" id="restart-btn" type="button">New game</button>
+      <div class="user" id="user" hidden>
+        <button class="user-btn" id="user-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="user-menu">
+          <span class="avatar sm" id="user-avatar" aria-hidden="true">G</span><span class="user-name" id="user-name">Guest</span>
+        </button>
+        <div class="menu" id="user-menu" hidden>
+          <div class="menu-head"><b id="menu-name">Guest</b><span id="menu-email"></span></div>
+          <button class="menu-item" id="signout-btn" type="button">Sign out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="teams" id="teams" aria-label="Scoreboard"></aside>
+
+  <main class="stage card" id="stage">
+    <div class="stage-top">
+      <div class="meta">
+        <span class="cat-chip" id="meta-cat"><span class="cat-glyph" id="meta-cat-icon"></span><span id="meta-cat-name">Science</span></span>
+        <span class="meta-num" id="meta-num">Question 1 of 15</span>
+      </div>
+      <div class="timer" id="timer" role="timer" aria-label="Seconds left">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="42"/><circle class="bar" id="timer-bar" cx="50" cy="50" r="42"/></svg>
+        <div class="t-num" id="timer-num">40</div>
+      </div>
+    </div>
+
+    <div class="host">
+      <svg class="mascot" id="mascot" data-mood="idle" viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+          <linearGradient id="body-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e9ff"/></linearGradient>
+        </defs>
+        <circle cx="50" cy="51" r="41" fill="url(#body-g)" stroke="rgba(13,15,20,.08)" stroke-width="1.5"/>
+        <ellipse cx="34" cy="26" rx="10" ry="5" fill="#ffffff" transform="rotate(-25 34 26)"/>
+        <circle cx="27" cy="62" r="6" fill="#ff9fb3" opacity=".55"/><circle cx="73" cy="62" r="6" fill="#ff9fb3" opacity=".55"/>
+        <g class="face idle">
+          <g class="eyes-blink"><ellipse cx="37" cy="48" rx="4.5" ry="6.5" fill="#0d0f14"/><ellipse cx="63" cy="48" rx="4.5" ry="6.5" fill="#0d0f14"/></g>
+          <path d="M38 63q12 11 24 0" fill="none" stroke="#0d0f14" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        <g class="face nervous">
+          <ellipse cx="37" cy="48" rx="5.5" ry="7" fill="#0d0f14"/><ellipse cx="63" cy="48" rx="5.5" ry="7" fill="#0d0f14"/>
+          <path d="M30 37l12-4M70 37l-12-4" stroke="#0d0f14" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M35 68q3.75-5 7.5 0t7.5 0 7.5 0 7.5 0" fill="none" stroke="#0d0f14" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M80 26c3 6 5 9 5 12a5 5 0 0 1-10 0c0-3 2-6 5-12z" fill="#5ac8fa"/>
+        </g>
+        <g class="face happy">
+          <path d="M30 50q7-10 14 0M56 50q7-10 14 0" fill="none" stroke="#0d0f14" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M33 60q17 26 34 0z" fill="#0d0f14" stroke="#0d0f14" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M42 70q8 7 16 0q-8-5-16 0z" fill="#ff6b81"/>
+        </g>
+        <g class="face sad">
+          <ellipse cx="37" cy="50" rx="4.5" ry="5.5" fill="#0d0f14"/><ellipse cx="63" cy="50" rx="4.5" ry="5.5" fill="#0d0f14"/>
+          <path d="M29 40l12 4M71 40l-12 4" stroke="#0d0f14" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M38 73q12-11 24 0" fill="none" stroke="#0d0f14" stroke-width="4" stroke-linecap="round"/>
+          <path d="M66 57c2 5 4 7 4 9.5a4 4 0 0 1-8 0c0-2.5 2-4.5 4-9.5z" fill="#5ac8fa"/>
+        </g>
+        <g class="face shocked">
+          <circle cx="36" cy="46" r="9" fill="#fff" stroke="#0d0f14" stroke-width="3"/><circle cx="64" cy="46" r="9" fill="#fff" stroke="#0d0f14" stroke-width="3"/>
+          <circle cx="36" cy="47" r="3.5" fill="#0d0f14"/><circle cx="64" cy="47" r="3.5" fill="#0d0f14"/>
+          <ellipse cx="50" cy="70" rx="7" ry="9" fill="#0d0f14"/>
+        </g>
+      </svg>
+      <div class="bubble" id="bubble" role="status">Pick your teams and topics to begin.</div>
+    </div>
+
+    <span class="hint" id="meta-hint">One correct answer</span>
+    <h1 class="question" id="question">Ready when you are.</h1>
+    <div class="answers" id="answers"></div>
+
+    <div class="feedback" id="feedback" hidden>
+      <span class="fb-icon" id="fb-icon" aria-hidden="true"></span>
+      <div class="fb-text">
+        <div class="fb-title" id="fb-title">Correct</div>
+        <div class="fb-msg" id="fb-msg"></div>
+      </div>
+      <button class="primary-btn" id="next-btn" type="button">Next question</button>
+    </div>
+    <div class="keys">Keyboard: 1–4 to answer · Enter to continue</div>
+  </main>
+</div>
+
+<!-- setup: each team names itself and picks its own topics -->
+<div class="overlay setup" id="setup" hidden>
+  <form class="setup-page" id="setup-form" novalidate>
+    <div class="setup-hero">
+      <span class="logo big" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4" fill="currentColor" stroke="none"/></svg>
+      </span>
+      <h2>Here I am</h2>
+      <p class="sub">40 seconds a question. Each team picks its own name, colour and topics, and the first team to play 15 questions ends the game.</p>
+      <div class="stats"><span><b id="bank-total">30,030</b> questions</span><span><b>11</b> topics</span><span><b>40s</b> per question</span></div>
+    </div>
+
+    <div class="count-row">
+      <span class="label" id="count-label">Number of teams</span>
+      <div class="stepper" id="team-count" role="radiogroup" aria-labelledby="count-label"></div>
+    </div>
+
+    <div class="team-setup" id="team-setup"></div>
+
+    <div class="start-bar">
+      <div class="summary" id="summary" aria-live="polite"></div>
+      <button class="primary-btn big" type="submit" id="start-btn">Start game</button>
+    </div>
+  </form>
+</div>
+
+<!-- turn change -->
+<div class="overlay soft" id="turn" hidden>
+  <div class="turn-card" id="turn-card">
+    <span class="avatar xl" id="turn-avatar" aria-hidden="true">B</span>
+    <div class="turn-pre" id="turn-pre">Next up</div>
+    <div class="turn-name" id="turn-name">Team Blue</div>
+    <div class="turn-sub">You’re on.</div>
+  </div>
+</div>
+
+<!-- results -->
+<div class="overlay" id="end" hidden>
+  <div class="result-card">
+    <div class="trophy" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
+    </div>
+    <h2 id="end-title">Team Blue wins</h2>
+    <p class="sub" id="end-sub">What a game.</p>
+    <ol class="podium" id="podium"></ol>
+    <button class="primary-btn big" type="button" id="again-btn">Play again</button>
+  </div>
+</div>
+
+<!-- sign in: email & password, Google, or guest -->
+<div class="overlay auth" id="auth" hidden>
+  <div class="auth-card">
+    <span class="logo big" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4" fill="currentColor" stroke="none"/></svg>
+    </span>
+    <h2>Here I am</h2>
+    <p class="sub" id="auth-sub">Sign in with your account, create one, or jump in as a guest.</p>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab" id="tab-signin" role="tab" aria-selected="true" data-mode="signin">Sign in</button>
+      <button type="button" class="tab" id="tab-signup" role="tab" aria-selected="false" data-mode="signup">Create account</button>
+    </div>
+
+    <button type="button" class="google-btn" id="google-btn">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      <span>Continue with Google</span>
+    </button>
+
+    <div class="or"><span>or use your email</span></div>
+
+    <form class="auth-form" id="auth-form" novalidate>
+      <label class="fld" id="name-fld" hidden><span>Your name</span><input id="auth-name" type="text" autocomplete="name" maxlength="40" placeholder="Optional"></label>
+      <label class="fld"><span>Email</span><input id="auth-email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" required></label>
+      <label class="fld"><span>Password</span><input id="auth-pass" type="password" autocomplete="current-password" minlength="6" placeholder="At least 6 characters" required></label>
+      <button type="button" class="text-btn" id="forgot-btn">Forgot password?</button>
+      <div class="auth-msg" id="auth-msg" role="alert"></div>
+      <button class="primary-btn big" type="submit" id="auth-submit">Sign in</button>
+    </form>
+
+    <button type="button" class="ghost-btn wide" id="guest-btn">Play as a guest</button>
+    <p class="fine" id="auth-note">Guests play right away. Their teams and settings stay on this device only.</p>
+  </div>
+</div>
+
+<!-- shown while the saved sign-in is checked -->
+<div class="overlay splash" id="splash">
+  <div class="splash-inner"><span class="logo big" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4" fill="currentColor" stroke="none"/></svg></span><span class="spinner" aria-label="Loading"></span></div>
+</div>
+
+<script src="firebase-config.js"></script>
+<script src="auth.js"></script>
+<script src="questions.js"></script>
+<script src="script.js"></script>
+<script>
+  // offline support + "install app": only works when served over http(s), not when opened as a file
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+</script>
+</body>
+</html>
