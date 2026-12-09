@@ -1,4 +1,4 @@
-/* Here I am — accounts
+/* It’s My Turn — accounts
    Email & password, Google and guest sign-in through Firebase Authentication.
    If firebase-config.js has no keys (or Firebase can't load, e.g. offline), guests can still play: their account lives only on this device. */
 (() => {

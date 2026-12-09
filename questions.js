@@ -1,5 +1,6 @@
-/* Here I am — question bank
-   30,030 questions (2,730 per category × 11 categories), built when the page loads from:
+/* It’s My Turn — question bank
+   50,050 questions, built when the page loads: 2,730 in each of the 11 original categories (30,030)
+   and 2,860 in each of the 7 newer ones (20,020: Engineering and the UAE / RTA / DHA topics). Sources:
    - hand-written questions (the witty and tricky ones)
    - fact tables asked in both directions (“Who painted X?” / “Which of these did Y paint?”)
    - “which pair is correctly matched?” questions built from the same fact tables
@@ -7,7 +8,7 @@
    A seeded random generator makes the bank identical on every device, so question ids stay stable. */
 (function () {
 "use strict";
-const TARGET = 2730;
+const TARGET = 2730, TARGET_NEW = 2860;
 
 /* ---------- helpers ---------- */
 function rng(seed) {
@@ -36,7 +37,8 @@ function roman(n) {
 }
 const fmtNum = n => n.toLocaleString("en-US");
 
-function builder(cat) {
+function builder(cat, target) {
+  const T = target || TARGET;
   const r = rng(hash(cat));
   const items = [], seen = new Set();
   const ri = n => Math.floor(r() * n);
@@ -150,12 +152,12 @@ function builder(cat) {
   function fill(gens) {
     gens = gens.concat(matchGens);
     const fails = gens.map(() => 0); let i = 0;
-    while (items.length < TARGET && fails.some(f => f < 400)) {
+    while (items.length < T && fails.some(f => f < 400)) {
       const k = i++ % gens.length;
       if (fails[k] >= 400) continue;
       if (gens[k]()) fails[k] = 0; else fails[k]++;
     }
-    if (items.length > TARGET) items.length = TARGET;
+    if (items.length > T) items.length = T;
   }
   return { r, ri, pick, sample, add, hw, pairs, both, match, nearNums, wrongNums, years, centuries, most, order, groups, fill, items };
 }
@@ -815,6 +817,679 @@ function arts() {
   return b.items;
 }
 
+/* like familyGroups, but the decoy items only ever appear as wrong answers (no “NOT one of the non-…” double negatives) */
+function decoyGroups(b, G, decoys) {
+  const names = Object.keys(G), inG = {};
+  names.forEach(g => G[g].forEach(it => { (inG[it] = inG[it] || new Set()).add(g); }));
+  const all = Object.keys(inG).concat(decoys.filter(d => !inG[d]));
+  const outs = g => all.filter(it => !(inG[it] && inG[it].has(g)));
+  return [
+    () => { const g = b.pick(names), k = b.r() < .35 ? 3 : 2, o = outs(g); if (G[g].length < k || o.length < 4 - k) return false; return b.add("Which of these are " + g + "?", b.sample(G[g], k), b.sample(o, 4 - k)); },
+    () => { const g = b.pick(names), o = outs(g); if (o.length < 3) return false; return b.add("Which of these is one of the " + g + "?", b.sample(G[g], 1), b.sample(o, 3)); },
+    () => { const g = b.pick(names), o = outs(g); if (G[g].length < 3 || !o.length) return false; return b.add("Which of these is NOT one of the " + g + "?", b.sample(o, 1), b.sample(G[g], 3)); }
+  ];
+}
+
+/* =====================================================================
+   ENGINEERING
+   ===================================================================== */
+function engineering() {
+  const b = builder("engineering", TARGET_NEW);
+  b.hw([
+    ["What is the SI unit of force?", "*Newton (N)", "Joule (J)", "Pascal (Pa)", "Watt (W)"],
+    ["What is the SI unit of pressure?", "*Pascal (Pa)", "Newton (N)", "Bar", "Joule (J)"],
+    ["What is the SI unit of power?", "*Watt (W)", "Joule (J)", "Volt (V)", "Newton-metre (N·m)"],
+    ["Ohm’s law states that voltage equals…", "*Current × resistance", "Current ÷ resistance", "Power × current", "Resistance ÷ current"],
+    ["Stress in a loaded bar is calculated as…", "*Force ÷ cross-sectional area", "Force × area", "Change in length ÷ original length", "Mass × acceleration"],
+    ["Strain is defined as…", "*Change in length ÷ original length", "Force ÷ area", "Stress × modulus", "Load ÷ deflection"],
+    ["Young’s modulus is the ratio of…", "*Stress to strain", "Strain to stress", "Force to mass", "Shear to bending"],
+    ["What does “FOS” stand for in design calculations?", "*Factor of safety", "Force of stress", "Failure onset strength", "Frame of support"],
+    ["A factor of safety of 2 means the part can carry…", "*Twice the expected working load before failing", "Half the expected load", "Exactly the expected load", "Two different loads at once"],
+    ["What does CAD stand for?", "*Computer-aided design", "Calculated area drawing", "Central axis diagram", "Computer-automated drilling"],
+    ["What does CNC stand for in machining?", "*Computer numerical control", "Central numeric cutting", "Coordinated nozzle control", "Computer network connection"],
+    ["What does HVAC stand for?", "*Heating, ventilation and air conditioning", "High-voltage alternating current", "Heavy vehicle access control", "Hydraulic valve and compressor"],
+    ["What does PLC stand for in industrial automation?", "*Programmable logic controller", "Power line conductor", "Pressure limiting chamber", "Primary load circuit"],
+    ["Which material is strong in compression but weak in tension, so it is reinforced with steel?", "*Concrete", "Timber", "Aluminium", "Glass fibre"],
+    ["In reinforced concrete, the steel bars are called…", "*Rebar", "Joists", "Purlins", "Studs"],
+    ["A beam fixed at one end and free at the other is called a…", "*Cantilever", "Simply supported beam", "Continuous beam", "Truss"],
+    ["Which shape makes trusses rigid?", "*Triangles", "Squares", "Circles", "Hexagons"],
+    ["What is the main alloying element added to iron to make steel?", "*Carbon", "Copper", "Tin", "Zinc"],
+    ["Stainless steel resists rust mainly because it contains…", "*Chromium", "Lead", "Carbon only", "Sulfur"],
+    ["Brass is an alloy of copper and…", "*Zinc", "Tin", "Nickel", "Iron"],
+    ["Bronze is traditionally an alloy of copper and…", "*Tin", "Zinc", "Aluminium", "Silver"],
+    ["Galvanizing protects steel by coating it with…", "*Zinc", "Copper", "Chrome paint", "Tin"],
+    ["What is the efficiency of a machine?", "*Useful output energy ÷ input energy", "Input energy ÷ output energy", "Output power × time", "Work × distance"],
+    ["Why can no real machine be 100% efficient?", "*Some energy is always lost, mostly as heat", "Energy is destroyed inside machines", "Gravity cancels part of the work", "Machines create extra energy"],
+    ["A transformer works only with…", "*Alternating current (AC)", "Direct current (DC)", "Static charge", "Batteries"],
+    ["In a series circuit, the current is…", "*The same through every component", "Split between the branches", "Zero in the last component", "Highest in the largest resistor"],
+    ["In a parallel circuit, the voltage across each branch is…", "*The same", "Split equally between branches", "Zero", "Added together"],
+    ["Which device protects a circuit by melting when the current is too high?", "*A fuse", "A capacitor", "A diode", "A transformer"],
+    ["Which component lets current flow in only one direction?", "*A diode", "A resistor", "An inductor", "A capacitor"],
+    ["Which component stores energy in an electric field?", "*A capacitor", "An inductor", "A resistor", "A fuse"],
+    ["Which component stores energy in a magnetic field?", "*An inductor", "A capacitor", "A diode", "A thermistor"],
+    ["The mains electricity supply in the UAE is…", "*230 V at 50 Hz", "110 V at 60 Hz", "400 V at 60 Hz", "120 V at 50 Hz"],
+    ["The Burj Khalifa’s Y-shaped plan was designed mainly to…", "*Reduce wind forces by “confusing the wind”", "Fit more lifts", "Save concrete in the foundations", "Point towards Mecca"],
+    ["Roughly how tall is the Burj Khalifa?", "*828 m", "632 m", "1,008 m", "541 m"],
+    ["In thermodynamics, which law says energy cannot be created or destroyed?", "*The first law", "The second law", "The third law", "The zeroth law"],
+    ["Which law says heat flows naturally from hot to cold, and entropy tends to increase?", "*The second law of thermodynamics", "The first law of thermodynamics", "Hooke’s law", "Newton’s first law"],
+    ["Hooke’s law says that, within the elastic limit, extension is proportional to…", "*The applied force", "The square of the force", "The temperature", "The length squared"],
+    ["Bernoulli’s principle says that where a fluid flows faster, its pressure is…", "*Lower", "Higher", "Unchanged", "Zero"],
+    ["Which number tells you whether pipe flow is likely to be laminar or turbulent?", "*Reynolds number", "Mach number", "Prandtl number", "Euler number"],
+    ["Mach 1 means travelling at…", "*The speed of sound", "The speed of light", "1,000 km/h exactly", "Twice the speed of sound"],
+    ["A pump that pushes fluid by trapping a fixed volume each cycle is called…", "*Positive displacement", "Centrifugal", "Axial", "Jet"],
+    ["Cavitation in a pump is caused by…", "*Vapour bubbles forming and collapsing at low pressure", "Too much oil", "Electrical faults", "Rust on the casing"],
+    ["Which welding process uses a consumable wire fed through a gun with shielding gas?", "*MIG (GMAW)", "TIG (GTAW)", "Oxy-acetylene", "Forge welding"],
+    ["Which welding process uses a non-consumable tungsten electrode?", "*TIG (GTAW)", "MIG (GMAW)", "Stick (SMAW)", "Spot welding"],
+    ["A Gantt chart is mainly used to…", "*Schedule project tasks over time", "Measure material hardness", "Calculate beam loads", "Draw electrical circuits"],
+    ["The critical path in a project is…", "*The longest chain of dependent tasks, which sets the finish date", "The cheapest set of tasks", "The tasks with the most staff", "The path fire exits must follow"],
+    ["What does PPE stand for on a construction site?", "*Personal protective equipment", "Primary project estimate", "Portable power equipment", "Planned pre-engineering"],
+    ["Which drawing view shows an object as if cut through to reveal its inside?", "*A section view", "An isometric view", "A plan view", "An elevation"],
+    ["In engineering drawings, a dimension of 50 ± 0.1 mm describes the part’s…", "*Tolerance", "Scale", "Surface finish", "Material grade"],
+    ["Which test measures a material’s resistance to indentation?", "*Hardness test", "Tensile test", "Fatigue test", "Creep test"],
+    ["Failure caused by many repeated cycles of loading, each below the breaking stress, is called…", "*Fatigue", "Creep", "Buckling", "Yielding"],
+    ["Slow, permanent deformation under constant load, especially when hot, is called…", "*Creep", "Fatigue", "Corrosion", "Brittle fracture"],
+    ["A long, slender column suddenly bowing sideways under compression is…", "*Buckling", "Shearing", "Torsion", "Necking"],
+    ["What is the approximate density of water?", "*1,000 kg/m³", "100 kg/m³", "10,000 kg/m³", "1 kg/m³"],
+    ["What is the acceleration due to gravity on Earth, approximately?", "*9.81 m/s²", "8.91 m/s²", "10.81 m/s²", "6.67 m/s²"],
+    ["1 kilowatt-hour (kWh) is equal to…", "*3.6 million joules", "1,000 joules", "3,600 joules", "60,000 joules"],
+    ["1 horsepower is roughly…", "*746 watts", "1,000 watts", "100 watts", "500 watts"],
+    ["1 bar of pressure is equal to…", "*100,000 Pa (100 kPa)", "1,000 Pa", "10 Pa", "1 MPa"],
+    ["Which renewable source does Dubai’s Mohammed bin Rashid Al Maktoum Solar Park use?", "*Solar power", "Wind power", "Tidal power", "Geothermal power"],
+    ["The UAE’s Barakah plant generates electricity from…", "*Nuclear fission", "Coal", "Wind", "Tidal energy"],
+    ["What does a strain gauge measure?", "*Tiny changes in length (strain)", "Temperature", "Fluid flow", "Light intensity"],
+    ["What does a thermocouple measure?", "*Temperature", "Pressure", "Current", "Humidity"],
+    ["A lever with the fulcrum between the effort and the load (like a seesaw) is a…", "*First-class lever", "Second-class lever", "Third-class lever", "Compound pulley"],
+    ["A wheelbarrow, with the load between the fulcrum and the effort, is a…", "*Second-class lever", "First-class lever", "Third-class lever", "Screw"]
+  ]);
+  const UNITS = [["force", "newton (N)"], ["energy", "joule (J)"], ["power", "watt (W)"], ["pressure", "pascal (Pa)"], ["electric current", "ampere (A)"], ["voltage", "volt (V)"], ["electrical resistance", "ohm (Ω)"], ["electric charge", "coulomb (C)"], ["capacitance", "farad (F)"], ["inductance", "henry (H)"], ["frequency", "hertz (Hz)"], ["magnetic flux", "weber (Wb)"], ["magnetic flux density", "tesla (T)"], ["thermodynamic temperature", "kelvin (K)"], ["mass", "kilogram (kg)"], ["length", "metre (m)"], ["time", "second (s)"], ["amount of substance", "mole (mol)"], ["luminous intensity", "candela (cd)"], ["electrical conductance", "siemens (S)"], ["luminous flux", "lumen (lm)"], ["illuminance", "lux (lx)"], ["torque", "newton-metre (N·m)"], ["dynamic viscosity", "pascal-second (Pa·s)"], ["plane angle", "radian (rad)"]];
+  b.both(UNITS, x => "What is the SI unit of " + x + "?", y => "The " + y + " is the SI unit of…");
+  const FORMULAS = [["Ohm’s law", "V = I × R"], ["electrical power", "P = V × I"], ["Newton’s second law", "F = m × a"], ["pressure", "p = F ÷ A"], ["density", "ρ = m ÷ V"], ["kinetic energy", "E = ½ m v²"], ["gravitational potential energy", "E = m g h"], ["work done", "W = F × d"], ["power from work", "P = W ÷ t"], ["momentum", "p = m × v"], ["mechanical stress", "σ = F ÷ A"], ["Young’s modulus", "E = σ ÷ ε"], ["torque", "τ = F × r"], ["flow rate in a pipe", "Q = A × v"], ["wave speed", "v = f × λ"], ["heat energy to warm a mass", "Q = m c ΔT"], ["electrical energy", "E = P × t"], ["electric charge", "Q = I × t"], ["resistors in series", "R = R₁ + R₂ + …"], ["ideal gas law", "pV = nRT"]];
+  b.both(FORMULAS, x => "Which formula describes " + x + "?", y => "What does the formula “" + y + "” describe?");
+  const DISC = [["Civil engineering", "roads, bridges, dams and buildings"], ["Mechanical engineering", "machines, engines and moving parts"], ["Electrical engineering", "power generation, circuits and motors"], ["Chemical engineering", "large-scale chemical and process plants"], ["Aerospace engineering", "aircraft and spacecraft"], ["Petroleum engineering", "finding and extracting oil and gas"], ["Environmental engineering", "clean water, waste and pollution control"], ["Biomedical engineering", "medical devices and implants"], ["Structural engineering", "making structures strong enough to carry loads"], ["Geotechnical engineering", "soil, rock and foundations"], ["Marine engineering", "ships and offshore vessels"], ["Mechatronics", "systems combining mechanics, electronics and software"], ["Software engineering", "designing and building computer programs"], ["Industrial engineering", "making processes and factories more efficient"], ["Materials engineering", "developing metals, polymers and composites"], ["Transportation engineering", "traffic flow and transport networks"]];
+  b.both(DISC, x => "What does " + x.toLowerCase() + " mainly deal with?", y => "Which branch of engineering mainly deals with " + y + "?");
+  const ENGINEERS = [["the steam engine improvements that powered the Industrial Revolution", "James Watt"], ["the Clifton Suspension Bridge and the Great Western Railway", "Isambard Kingdom Brunel"], ["alternating-current motors and power systems", "Nikola Tesla"], ["the Eiffel Tower’s construction", "Gustave Eiffel"], ["the first powered, controlled aeroplane flight in 1903", "Orville and Wilbur Wright"], ["the diesel engine", "Rudolf Diesel"], ["the first commercially successful steam locomotive line (Stockton & Darlington)", "George Stephenson"], ["the Analytical Engine design", "Charles Babbage"], ["the Burj Khalifa’s structural engineering", "Bill Baker"], ["the World Wide Web", "Tim Berners-Lee"], ["the jet engine (patented in 1930)", "Frank Whittle"], ["the Saturn V rocket", "Wernher von Braun"], ["the screw pump and the law of the lever", "Archimedes"], ["the transistor (with Bardeen and Brattain)", "William Shockley"], ["the telephone patent of 1876", "Alexander Graham Bell"], ["the four-stroke cycle engine (1876)", "Nikolaus Otto"]];
+  b.both(ENGINEERS, x => "Which engineer is best known for " + x + "?", y => "What is " + y + " best remembered for?");
+  const TOOLS = [["Vernier caliper", "measuring lengths precisely, to about 0.02 mm"], ["Micrometer", "measuring very small thicknesses, to about 0.01 mm"], ["Multimeter", "measuring voltage, current and resistance"], ["Oscilloscope", "displaying how a signal changes over time"], ["Torque wrench", "tightening a bolt to an exact turning force"], ["Spirit level", "checking a surface is horizontal"], ["Theodolite", "measuring horizontal and vertical angles in surveying"], ["Plumb bob", "checking a line is truly vertical"], ["Manometer", "measuring fluid pressure with a column of liquid"], ["Tachometer", "measuring rotational speed"], ["Anemometer", "measuring wind speed"], ["Pyrometer", "measuring very high temperatures from a distance"], ["Feeler gauge", "measuring narrow gaps"], ["Dial indicator", "measuring small movements and run-out"], ["Megger (insulation tester)", "testing insulation resistance"], ["Clamp meter", "measuring current without breaking the circuit"]];
+  b.both(TOOLS, x => "What is a " + x.toLowerCase() + " used for?", y => "Which instrument is used for " + y + "?");
+  const PREFIX = [["giga (G)", "10⁹"], ["mega (M)", "10⁶"], ["kilo (k)", "10³"], ["hecto (h)", "10²"], ["deci (d)", "10⁻¹"], ["centi (c)", "10⁻²"], ["milli (m)", "10⁻³"], ["micro (µ)", "10⁻⁶"], ["nano (n)", "10⁻⁹"], ["pico (p)", "10⁻¹²"], ["tera (T)", "10¹²"], ["peta (P)", "10¹⁵"]];
+  b.both(PREFIX, x => "What factor does the SI prefix " + x + " stand for?", y => "Which SI prefix stands for " + y + "?");
+  const COLOURS = ["Black", "Brown", "Red", "Orange", "Yellow", "Green", "Blue", "Violet", "Grey", "White"];
+  b.both(COLOURS.map((c, i) => [c, String(i)]), x => "In the resistor colour code, what digit does " + x.toLowerCase() + " stand for?", y => "In the resistor colour code, which colour stands for the digit " + y + "?");
+  const G = [{
+    "ferrous metals": ["Mild steel", "Cast iron", "Stainless steel", "Wrought iron", "Tool steel"],
+    "non-ferrous metals": ["Aluminium", "Copper", "Brass", "Titanium", "Zinc", "Lead"],
+    "thermoplastics": ["PVC", "Polyethylene", "Nylon", "Acrylic", "Polypropylene"],
+    "thermosetting plastics": ["Epoxy resin", "Bakelite", "Melamine", "Polyester resin"],
+    "ceramics": ["Porcelain", "Silicon carbide", "Alumina", "Brick"]
+  }, {
+    "renewable energy sources": ["Solar", "Wind", "Hydroelectric", "Geothermal", "Tidal", "Biomass"],
+    "non-renewable energy sources": ["Coal", "Natural gas", "Crude oil", "Uranium"]
+  }, {
+    "types of bridge": ["Suspension", "Cable-stayed", "Arch", "Truss", "Beam", "Cantilever"],
+    "types of foundation": ["Pile", "Raft (mat)", "Strip footing", "Pad footing", "Caisson"],
+    "types of dam": ["Gravity dam", "Arch dam", "Embankment dam", "Buttress dam"]
+  }, {
+    "simple machines": ["Lever", "Pulley", "Wheel and axle", "Inclined plane", "Wedge", "Screw"],
+    "types of gear": ["Spur gear", "Helical gear", "Bevel gear", "Worm gear", "Rack and pinion"],
+    "types of engine": ["Diesel engine", "Petrol engine", "Gas turbine", "Steam turbine", "Wankel rotary engine"]
+  }, {
+    "passive electronic components": ["Resistor", "Capacitor", "Inductor", "Transformer"],
+    "active electronic components": ["Transistor", "Op-amp", "Microcontroller", "Integrated circuit"],
+    "logic gates": ["AND", "OR", "NOT", "NAND", "NOR", "XOR"]
+  }, {
+    "destructive material tests": ["Tensile test", "Charpy impact test", "Fatigue test", "Creep test"],
+    "non-destructive tests": ["Ultrasonic testing", "Radiography (X-ray)", "Dye penetrant testing", "Magnetic particle testing", "Eddy current testing"]
+  }];
+  const gens = familyGroups(b, G);
+  const fmtR = v => v >= 1000 ? (v / 1000) + " kΩ" : v + " Ω";
+  gens.push(
+    () => { const i = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10][b.ri(11)], r = [2, 4, 5, 6, 8, 10, 12, 15, 20, 24, 30, 40, 50, 100][b.ri(14)], v = i * r; return b.add("A current of " + i + " A flows through a " + r + " Ω resistor. What is the voltage across it?", [v + " V"], b.wrongNums(v, [r / i, i + r].filter(x => x !== v && Number.isInteger(x)), [1, 2, 5, 10]).map(x => x + " V")); },
+    () => { const r = [2, 4, 5, 6, 8, 10, 12, 15, 20, 24, 30, 40, 48, 60][b.ri(14)], i = 1 + b.ri(10), v = i * r; return b.add("A " + v + " V supply drives current through a " + r + " Ω resistor. What current flows?", [i + " A"], b.wrongNums(i, [v * r, v - r].filter(x => x > 0 && x !== i), [1, 2, 3]).map(x => x + " A")); },
+    () => { const v = [5, 9, 12, 24, 48, 110, 230][b.ri(7)], i = [0.5, 1, 2, 3, 4, 5, 10][b.ri(7)], p = v * i; if (!Number.isInteger(p)) return false; return b.add("A device draws " + i + " A from a " + v + " V supply. What power does it use?", [fmtNum(p) + " W"], b.wrongNums(p, [v / i, v + i].filter(x => Number.isInteger(x) && x !== p), [2, 5, 10, 20]).map(x => fmtNum(x) + " W")); },
+    () => { const n = 2 + b.ri(3), rs = Array.from({ length: n }, () => [10, 20, 47, 100, 150, 220, 330, 470][b.ri(8)]), t = rs.reduce((s, x) => s + x, 0); return b.add("Resistors of " + rs.join(" Ω, ") + " Ω are connected in series. What is the total resistance?", [fmtR(t)], b.wrongNums(t, [Math.max.apply(null, rs), t * 2], [10, 20, 30, 50]).map(fmtR)); },
+    () => { const r = [10, 20, 30, 40, 60, 100, 120, 200][b.ri(8)], n = 2 + b.ri(3), t = r / n; if (!Number.isInteger(t)) return false; return b.add(n + " identical " + r + " Ω resistors are connected in parallel. What is the total resistance?", [t + " Ω"], b.wrongNums(t, [r * n, r, r / (n + 1)].filter(x => Number.isInteger(x) && x !== t), [1, 2, 5]).map(x => x + " Ω")); },
+    () => { const p = [100, 200, 500, 1000, 1500, 2000, 2500, 3000][b.ri(8)], h = 1 + b.ri(10), e = p * h / 1000; return b.add("A " + fmtNum(p) + " W heater runs for " + h + " hours. How much energy does it use?", [e + " kWh"], b.wrongNums(e, [p * h, p / h].filter(x => Number.isInteger(x) && x !== e && x < 100000), [0.5, 1, 2, 3]).map(x => +x.toFixed(2) + " kWh")); },
+    () => { const m = [2, 5, 10, 20, 50, 100, 250, 500, 1000][b.ri(9)], a = 1 + b.ri(10), f = m * a; return b.add("What force is needed to accelerate " + fmtNum(m) + " kg at " + a + " m/s²?", [fmtNum(f) + " N"], b.wrongNums(f, [m / a, m + a].filter(x => Number.isInteger(x) && x !== f), [m, 2 * a, 10]).map(x => fmtNum(x) + " N")); },
+    () => { const f = [100, 200, 500, 1000, 2000, 5000, 10000][b.ri(7)], a = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2][b.ri(8)], p = Math.round(f / a); if (Math.abs(p - f / a) > 1e-9) return false; return b.add("A force of " + fmtNum(f) + " N acts on an area of " + a + " m². What is the pressure?", [fmtNum(p) + " Pa"], b.wrongNums(p, [Math.round(f * a), Math.round(p / 10), p * 10].filter(x => x > 0 && x !== p)).map(x => fmtNum(x) + " Pa")); },
+    () => { const F = 10 * (1 + b.ri(50)), d = 1 + b.ri(20), w = F * d; return b.add("A force of " + F + " N moves a load " + d + " m in the direction of the force. How much work is done?", [fmtNum(w) + " J"], b.wrongNums(w, [F + d, F / d].filter(x => Number.isInteger(x) && x !== w), [F, 10, 20]).map(x => fmtNum(x) + " J")); },
+    () => { const t1 = 10 + b.ri(50), t2 = [2, 3, 4, 5][b.ri(4)] * t1, ratio = t2 / t1; return b.add("A driver gear with " + t1 + " teeth turns a driven gear with " + t2 + " teeth. What is the gear ratio?", [ratio + ":1"], uniq([(ratio + 1) + ":1", "1:" + ratio, (ratio * 2) + ":1", (ratio - 1 || 5) + ":1"]).filter(x => x !== ratio + ":1").slice(0, 3)); },
+    () => { const rpm = [600, 900, 1200, 1500, 1800, 2400, 3000, 3600][b.ri(8)], k = [2, 3, 4, 5, 6][b.ri(5)], out = rpm / k; if (!Number.isInteger(out)) return false; return b.add("A motor spins a gearbox at " + fmtNum(rpm) + " rpm. With a " + k + ":1 reduction, what is the output speed?", [fmtNum(out) + " rpm"], b.wrongNums(out, [rpm * k, rpm - k].filter(x => x !== out), [50, 100, 150]).map(x => fmtNum(x) + " rpm")); },
+    () => { const L = [100, 200, 250, 500, 1000, 2000][b.ri(6)], dl = [0.1, 0.2, 0.25, 0.5, 1, 2][b.ri(6)], s = dl / L, f = v => String(+v.toPrecision(3)); const e = f(s); const w = uniq([f(s * 10), f(s / 10), f(s * 2), f(s / 2)]).filter(x => x !== e); return w.length >= 3 && b.add("A " + L + " mm bar stretches by " + dl + " mm. What is the strain?", [e], w.slice(0, 3)); },
+    () => { const m = 1 + b.ri(20), h = 2 + b.ri(30), e = Math.round(m * 9.81 * h); return b.add("Roughly how much potential energy does a " + m + " kg mass gain when lifted " + h + " m? (g = 9.81 m/s²)", [fmtNum(e) + " J"], b.wrongNums(e, [m * h, Math.round(m * 9.81), Math.round(e / 2)].filter(x => x !== e), [10, 50, 100]).map(x => fmtNum(x) + " J")); },
+    () => { const inp = [200, 400, 500, 800, 1000, 2000][b.ri(6)], eff = [50, 60, 75, 80, 90, 95][b.ri(6)], out = inp * eff / 100; return b.add("A machine takes in " + fmtNum(inp) + " J and delivers " + fmtNum(out) + " J of useful work. What is its efficiency?", [eff + "%"], b.wrongNums(eff, [100 - eff], [5, 10, 15]).map(x => x + "%")); },
+    () => { const a = 1 + b.ri(9), bb = b.ri(10), m = 1 + b.ri(6); const R = (a * 10 + bb) * 10 ** m; const name = d => COLOURS[d].toLowerCase(); const fmtO = v => v >= 1e6 ? (v / 1e6) + " MΩ" : v >= 1e3 ? (v / 1e3) + " kΩ" : v + " Ω"; const w = uniq([R * 10, R / 10, (bb * 10 + a) * 10 ** m].filter(x => x !== R && x >= 1)).map(fmtO); return w.length >= 3 && b.add("A resistor’s bands read " + name(a) + ", " + name(bb) + ", " + name(m) + ". What is its value?", [fmtO(R)], w.slice(0, 3)); }
+  );
+  b.fill(gens);
+  return b.items;
+}
+
+/* =====================================================================
+   UAE CULTURE
+   ===================================================================== */
+function uaeCulture() {
+  const b = builder("uae-culture", TARGET_NEW);
+  b.hw([
+    ["On which date was the United Arab Emirates formed?", "*2 December 1971", "2 December 1972", "18 July 1971", "10 February 1972"],
+    ["Which emirate joined the UAE last, in February 1972?", "*Ras Al Khaimah", "Fujairah", "Umm Al Quwain", "Ajman"],
+    ["Who is known as the founding father of the UAE?", "*Sheikh Zayed bin Sultan Al Nahyan", "Sheikh Rashid bin Saeed Al Maktoum", "Sheikh Khalifa bin Zayed Al Nahyan", "Sheikh Saqr bin Mohammed Al Qasimi"],
+    ["Who was the UAE’s first Vice President?", "*Sheikh Rashid bin Saeed Al Maktoum", "Sheikh Zayed bin Sultan Al Nahyan", "Sheikh Maktoum bin Rashid Al Maktoum", "Sheikh Khalid bin Mohammed Al Qasimi"],
+    ["Who became President of the UAE in May 2022?", "*Sheikh Mohamed bin Zayed Al Nahyan", "Sheikh Mohammed bin Rashid Al Maktoum", "Sheikh Hamdan bin Mohammed Al Maktoum", "Sheikh Khalifa bin Zayed Al Nahyan"],
+    ["Who is the UAE’s Vice President and Prime Minister, and Ruler of Dubai?", "*Sheikh Mohammed bin Rashid Al Maktoum", "Sheikh Mohamed bin Zayed Al Nahyan", "Sheikh Mansour bin Zayed Al Nahyan", "Sheikh Saud bin Saqr Al Qasimi"],
+    ["Which city is the capital of the UAE?", "*Abu Dhabi", "Dubai", "Sharjah", "Al Ain"],
+    ["How many emirates make up the UAE?", "*Seven", "Six", "Nine", "Five"],
+    ["Which emirate is the largest by area?", "*Abu Dhabi", "Dubai", "Sharjah", "Ras Al Khaimah"],
+    ["Which emirate is the smallest by area?", "*Ajman", "Umm Al Quwain", "Fujairah", "Dubai"],
+    ["Which emirate lies almost entirely on the Gulf of Oman coast?", "*Fujairah", "Ajman", "Umm Al Quwain", "Abu Dhabi"],
+    ["What are the four colours of the UAE flag?", "*Red, green, white and black", "Red, white, blue and green", "Green, white, gold and black", "Red, white, black and gold"],
+    ["What is the UAE national anthem called?", "*Ishy Bilady (“Long live my country”)", "Mawtini", "Biladi, Biladi", "Al Salam Al Watani"],
+    ["What is the UAE’s national bird?", "*The falcon", "The flamingo", "The houbara bustard", "The eagle owl"],
+    ["What is the UAE’s national animal?", "*The Arabian oryx", "The dromedary camel", "The Arabian horse", "The Arabian leopard"],
+    ["What is the UAE’s national tree?", "*The ghaf tree", "The date palm", "The acacia", "The mangrove"],
+    ["What is the UAE’s currency?", "*The dirham (AED)", "The riyal", "The dinar", "The pound"],
+    ["How many fils make one dirham?", "*100", "1,000", "10", "50"],
+    ["What is the UAE’s international dialling code?", "*+971", "+966", "+974", "+973"],
+    ["What is the official language of the UAE?", "*Arabic", "English", "Arabic and English equally", "Persian"],
+    ["Since 2022, the official working week for the UAE federal government ends with which weekend?", "*Saturday and Sunday", "Friday and Saturday", "Thursday and Friday", "Sunday only"],
+    ["UAE National Day is celebrated on…", "*2 December", "30 November", "3 November", "28 August"],
+    ["UAE Flag Day is marked on…", "*3 November", "2 December", "30 November", "6 May"],
+    ["Commemoration Day, honouring the UAE’s martyrs, falls on…", "*30 November", "2 December", "3 November", "1 January"],
+    ["Emirati Women’s Day is celebrated on…", "*28 August", "8 March", "2 December", "15 March"],
+    ["Who is known as the “Mother of the Nation” in the UAE?", "*Sheikha Fatima bint Mubarak", "Sheikha Lubna Al Qasimi", "Ousha bint Khalifa Al Suwaidi", "Sheikha Hind bint Maktoum"],
+    ["Who was the first Emirati astronaut to go to space, in 2019?", "*Hazza Al Mansoori", "Sultan Al Neyadi", "Nora Al Matrooshi", "Mohammed Al Mulla"],
+    ["Who became the first Arab astronaut to perform a spacewalk, in 2023?", "*Sultan Al Neyadi", "Hazza Al Mansoori", "Prince Sultan bin Salman", "Mohammed Faris"],
+    ["The UAE’s Hope probe was sent to study which planet?", "*Mars", "Venus", "Jupiter", "The Moon"],
+    ["What is the traditional way to signal you’ve had enough Arabic coffee?", "*Gently shake the cup side to side", "Turn the cup upside down on the floor", "Leave the cup full", "Say nothing and walk away"],
+    ["Arabic coffee (gahwa) is usually flavoured with…", "*Cardamom, and often saffron", "Milk and sugar", "Chocolate", "Vanilla and cinnamon only"],
+    ["Arabic coffee is traditionally served with…", "*Dates", "Biscuits", "Cheese", "Bread rolls"],
+    ["Which hand is traditionally used to eat, give and receive in Emirati etiquette?", "*The right hand", "The left hand", "Either hand equally", "Both hands always"],
+    ["When visiting a mosque in the UAE, visitors should…", "*Dress modestly and remove their shoes", "Wear shorts if it is hot", "Keep shoes on inside", "Bring food inside"],
+    ["What is the polite reply to “As-salamu alaykum”?", "*Wa alaykum as-salam", "Marhaba bik", "Shukran jazeelan", "Ma’a salama"],
+    ["What is a common greeting during the holy month of Ramadan?", "*Ramadan Kareem", "Eid Mubarak", "Sabah al-khair only", "Mabrook"],
+    ["Eid al-Fitr marks the end of…", "*Ramadan", "Hajj", "The Islamic year", "Summer"],
+    ["Eid al-Adha is linked to which pilgrimage?", "*Hajj", "Umrah only", "Ramadan", "Mawlid"],
+    ["Hag Al Laila, when children go door to door collecting sweets, takes place in…", "*The middle of Sha’ban, before Ramadan", "The last day of Ramadan", "Eid al-Adha", "National Day"],
+    ["Which UAE site became the country’s first UNESCO World Heritage Site, in 2011?", "*The Cultural Sites of Al Ain", "The Sheikh Zayed Grand Mosque", "Al Fahidi Historical Neighbourhood", "Qasr Al Hosn"],
+    ["What was the main traditional industry of the UAE coast before oil?", "*Pearl diving", "Coal mining", "Wine making", "Timber logging"],
+    ["What is a “barjeel”?", "*A wind tower that cools a house", "A traditional boat", "A coffee pot", "A type of falcon"],
+    ["What is a “falaj”?", "*An ancient irrigation channel system", "A traditional dance", "A wedding dish", "A men’s headdress"],
+    ["Camel racing in the UAE today uses which kind of jockeys?", "*Remote-controlled robot jockeys", "Children", "Professional adult jockeys only", "No jockeys at all"],
+    ["Which festival is famous for its camel beauty contests, in Abu Dhabi’s Al Dhafra region?", "*Al Dhafra Festival", "Dubai Shopping Festival", "Sharjah Light Festival", "Liwa Date Festival"],
+    ["What is the highest peak in the UAE?", "*Jebel Jais", "Jebel Hafeet", "Jebel Ali", "Jebel Yibir"],
+    ["How tall is the Burj Khalifa?", "*828 m", "632 m", "1,000 m", "541 m"],
+    ["Which famous Arab navigator was born in Julfar, today’s Ras Al Khaimah?", "*Ahmad ibn Majid", "Ibn Battuta", "Sinbad", "Al-Idrisi"],
+    ["Which Emirati Nabati poet is known as “Fatat Al Arab” (the Girl of the Arabs)?", "*Ousha bint Khalifa Al Suwaidi", "Sheikha Lubna Al Qasimi", "Maysoon Saqr", "Fatima Al Hashimi"],
+    ["Who became the UAE’s first female minister, in 2004?", "*Sheikha Lubna Al Qasimi", "Reem Al Hashimy", "Noura Al Kaabi", "Amal Al Qubaisi"],
+    ["Who is the UAE national football team’s all-time top scorer?", "*Ali Mabkhout", "Omar Abdulrahman", "Ahmed Khalil", "Adnan Al Talyani"],
+    ["What does the word “Emirati” describe?", "*A citizen of the UAE", "Any Arabic speaker", "A resident of Dubai only", "A desert nomad"],
+    ["The oud is both a musical instrument and…", "*A prized fragrance from agarwood", "A type of date", "A coffee cup", "A sweet pastry"],
+    ["At a traditional Emirati gathering, coffee is served first to…", "*The most senior or honoured guest", "The youngest person", "The host himself", "Whoever arrives last"]
+  ]);
+  const EMIRATES = ["Abu Dhabi", "Dubai", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah"];
+  const FAMILY = [["Abu Dhabi", "Al Nahyan"], ["Dubai", "Al Maktoum"], ["Sharjah", "Al Qasimi"], ["Ras Al Khaimah", "Al Qasimi"], ["Ajman", "Al Nuaimi"], ["Umm Al Quwain", "Al Mualla"], ["Fujairah", "Al Sharqi"]];
+  b.pairs(FAMILY, x => "Which family rules the emirate of " + x + "?");
+  b.pairs(FAMILY.map(([e, f]) => [f, e]), x => "The " + x + " family rules which emirate?");
+  const PLACES = [["Burj Khalifa", "Dubai"], ["the Sheikh Zayed Grand Mosque", "Abu Dhabi"], ["the Louvre Abu Dhabi", "Abu Dhabi"], ["the Museum of the Future", "Dubai"], ["Jebel Jais", "Ras Al Khaimah"], ["Jebel Hafeet", "Abu Dhabi"], ["Al Bidya Mosque, the oldest mosque in the UAE", "Fujairah"], ["Fujairah Fort", "Fujairah"], ["Khor Fakkan", "Sharjah"], ["the Sharjah Museum of Islamic Civilization", "Sharjah"], ["Al Noor Mosque", "Sharjah"], ["the Mleiha Archaeological Centre", "Sharjah"], ["the Ajman Museum, in an 18th-century fort", "Ajman"], ["Masfout", "Ajman"], ["Dreamland Aqua Park", "Umm Al Quwain"], ["the Ed-Dur archaeological site", "Umm Al Quwain"], ["Al Sinniyah Island", "Umm Al Quwain"], ["Dhayah Fort", "Ras Al Khaimah"], ["the abandoned village of Jazirat Al Hamra", "Ras Al Khaimah"], ["Qasr Al Hosn", "Abu Dhabi"], ["Qasr Al Watan", "Abu Dhabi"], ["Ferrari World", "Abu Dhabi"], ["Burj Al Arab", "Dubai"], ["Palm Jumeirah", "Dubai"], ["Hatta Dam", "Dubai"], ["Al Fahidi Historical Neighbourhood", "Dubai"], ["Liwa Oasis", "Abu Dhabi"], ["Wadi Wurayah National Park", "Fujairah"], ["Snoopy Island", "Fujairah"], ["Kalba", "Sharjah"], ["Al Ain Oasis", "Abu Dhabi"], ["Yas Marina Circuit", "Abu Dhabi"], ["the Dubai Frame", "Dubai"], ["the Sharjah Arts Museum", "Sharjah"], ["Al Marjan Island", "Ras Al Khaimah"], ["Dibba Al Fujairah", "Fujairah"]];
+  b.pairs(PLACES, x => "In which emirate is " + x + "?");
+  b.match(PLACES.map(([p, e]) => [p.replace(/^the /, ""), e]));
+  const TERMS = [["Kandura", "the long white robe worn by Emirati men"], ["Ghutra", "the men’s headscarf"], ["Agal", "the black cord that holds the men’s headscarf in place"], ["Bisht", "a cloak worn over the kandura on formal occasions"], ["Abaya", "the long black over-garment worn by women"], ["Shayla", "the light scarf women wear over the head"], ["Burqa", "the traditional metallic-looking face mask worn by older women"], ["Dallah", "the traditional Arabic coffee pot"], ["Finjan", "the small handle-less coffee cup"], ["Mabkhara", "an incense burner"], ["Bukhoor", "scented wood chips burnt for fragrance"], ["Majlis", "a sitting room for receiving guests and discussing community matters"], ["Barjeel", "a wind tower used to cool houses"], ["Falaj", "an ancient irrigation channel"], ["Arish", "a house built from palm fronds"], ["Dhow", "a traditional wooden sailing boat"], ["Khanjar", "a curved ceremonial dagger"], ["Mandoos", "a wooden chest for storing valuables"], ["Sadu", "traditional Bedouin weaving"], ["Talli", "traditional braided embroidery made with silver or gold thread"], ["Nakhuda", "the captain of a pearling boat"], ["Tawash", "a pearl merchant"], ["Henna", "a plant dye used for decorative body art"], ["Dibs", "date syrup"], ["Gahwa", "Arabic coffee"], ["Souq", "a traditional market"], ["Taghrooda", "chanted Bedouin poetry, traditionally sung while riding camels"], ["Ayyala", "a performance with drums, chanting and lines of men holding thin bamboo sticks"], ["Nabati poetry", "poetry composed in the local spoken dialect"], ["Hag Al Laila", "a children’s celebration in the middle of Sha’ban"]];
+  b.both(TERMS, x => "In Emirati culture, what is a “" + x + "”?", y => "What is the Emirati name for " + y + "?");
+  const FOOD = [["Luqaimat", "crispy sweet dumplings drizzled with date syrup"], ["Harees", "slow-cooked wheat and meat, beaten until smooth"], ["Machboos", "spiced rice cooked with meat or fish"], ["Balaleet", "sweet saffron vermicelli topped with an omelette"], ["Thareed", "thin bread soaked in a meat and vegetable stew"], ["Chebab", "Emirati pancakes, often with date syrup and cheese"], ["Khameer", "a soft, slightly sweet leavened bread"], ["Regag", "very thin, crispy bread cooked on a hot plate"], ["Madrooba", "a porridge of salted fish and flour"], ["Saloona", "a spiced stew of meat or fish and vegetables"], ["Aseeda", "a thick sweet flour pudding"], ["Jasheed", "shredded shark meat cooked with spices"]];
+  b.both(FOOD, x => "What is the Emirati dish “" + x + "”?", y => "Which Emirati dish is " + y + "?");
+  const PHRASES = [["Shukran", "Thank you"], ["Marhaba", "Hello"], ["Ahlan wa sahlan", "Welcome"], ["Ma’a salama", "Goodbye"], ["Na’am", "Yes"], ["La", "No"], ["Inshallah", "God willing"], ["Mashallah", "What God has willed (said in praise)"], ["Mabrook", "Congratulations"], ["Yalla", "Let’s go / hurry up"], ["Khalas", "Finished / enough"], ["Shway shway", "Slowly, slowly"], ["Sabah al-khair", "Good morning"], ["Masa’ al-khair", "Good evening"], ["Afwan", "You’re welcome"], ["Alhamdulillah", "Praise be to God"], ["Min fadlak", "Please"], ["Kaif halak?", "How are you?"], ["Habibi", "My dear"], ["Bismillah", "In the name of God"]];
+  b.both(PHRASES, x => "What does the Arabic word or phrase “" + x + "” mean?", y => "Which Arabic word or phrase means “" + y + "”?");
+  const YEARS_OF = [["2015", "the Year of Innovation"], ["2016", "the Year of Reading"], ["2017", "the Year of Giving"], ["2018", "the Year of Zayed"], ["2019", "the Year of Tolerance"], ["2023", "the Year of Sustainability"], ["2025", "the Year of Community"]];
+  b.both(YEARS_OF, x => "What theme did the UAE give the year " + x + "?", y => "Which year did the UAE name " + y + "?");
+  const PEOPLE = [["Sheikh Zayed bin Sultan Al Nahyan", "the UAE’s first President and founding father"], ["Sheikh Rashid bin Saeed Al Maktoum", "the first Vice President, who built modern Dubai"], ["Sheikha Fatima bint Mubarak", "the “Mother of the Nation”"], ["Hazza Al Mansoori", "the first Emirati in space"], ["Sultan Al Neyadi", "the first Arab astronaut to perform a spacewalk"], ["Ahmad ibn Majid", "a famous 15th-century navigator from Julfar"], ["Ousha bint Khalifa Al Suwaidi", "a celebrated Nabati poet, “the Girl of the Arabs”"], ["Sheikha Lubna Al Qasimi", "the first woman to become a UAE minister"], ["Mariam Al Mansouri", "the UAE’s first female fighter pilot"], ["Ali Mabkhout", "the national football team’s all-time top scorer"], ["Sheikh Khalifa bin Zayed Al Nahyan", "the UAE’s second President, from 2004 to 2022"], ["Sheikh Mohamed bin Zayed Al Nahyan", "the UAE’s third President, since 2022"]];
+  b.both(PEOPLE, x => "Who is " + x + "?", y => "Who is " + y + "?");
+  const EVENTS = [["The UAE was formed", 1971], ["Ras Al Khaimah joined the UAE", 1972], ["Abu Dhabi exported its first oil", 1962], ["Oil was discovered off Dubai", 1966], ["Emirates airline was founded", 1985], ["The first Dubai Shopping Festival was held", 1996], ["The first Dubai World Cup horse race was run", 1996], ["Burj Al Arab opened", 1999], ["Etihad Airways was founded", 2003], ["Sheikh Zayed passed away", 2004], ["The Sheikh Zayed Grand Mosque opened", 2007], ["The Dubai Mall opened", 2008], ["The Dubai Metro opened", 2009], ["The Burj Khalifa opened", 2010], ["Dubai’s tram began running", 2014], ["The Louvre Abu Dhabi opened", 2017], ["The Dubai Frame opened", 2018], ["Hazza Al Mansoori flew to space", 2019], ["The Hope probe reached Mars orbit", 2021], ["Expo 2020 Dubai opened its doors", 2021], ["The Museum of the Future opened", 2022], ["Sultan Al Neyadi did his spacewalk", 2023]];
+  b.years(EVENTS, e => "In which year did this happen? " + e + ".");
+  const G = [{
+    "seven emirates of the UAE": EMIRATES,
+    "other Gulf Cooperation Council members": ["Saudi Arabia", "Kuwait", "Qatar", "Bahrain", "Oman"]
+  }, {
+    "traditional men’s garments in the UAE": ["Kandura", "Ghutra", "Agal", "Bisht"],
+    "traditional women’s garments in the UAE": ["Abaya", "Shayla", "Burqa (face mask)", "Mukhawar"]
+  }, {
+    "UAE traditions on UNESCO’s intangible heritage lists": ["Falconry", "Al Sadu weaving", "Al Taghrooda poetry", "Al Ayyala", "Arabic coffee", "The majlis", "Al Razfa", "Al Aflaj irrigation", "Camel racing", "Al Talli embroidery"],
+    "modern annual events in the UAE": ["Dubai Shopping Festival", "Abu Dhabi Grand Prix", "Sharjah International Book Fair", "Art Dubai", "Dubai World Cup", "Gitex Global"]
+  }, {
+    "Islamic occasions observed in the UAE": ["Eid al-Fitr", "Eid al-Adha", "Arafat Day", "Islamic New Year", "The Prophet’s Birthday", "Isra and Mi’raj"],
+    "national days in the UAE": ["National Day", "Flag Day", "Commemoration Day", "Emirati Women’s Day"]
+  }];
+  b.fill([b.order(["Ajman", "Umm Al Quwain", "Fujairah", "Ras Al Khaimah", "Sharjah", "Dubai", "Abu Dhabi"], "Which of these emirates is the smallest by area?", "Which of these emirates is the largest by area?"),
+    b.most(EVENTS, "Which of these happened most recently?", "Which of these happened first?")]
+    .concat(familyGroups(b, G))
+    .concat(decoyGroups(b, { "traditional Emirati dishes": ["Luqaimat", "Harees", "Machboos", "Balaleet", "Thareed", "Chebab", "Khameer", "Regag", "Madrooba", "Saloona"] }, ["Paella", "Lasagne", "Sushi", "Pad Thai", "Tacos", "Borscht", "Ratatouille", "Pierogi"]))
+    .concat(decoyGroups(b, { "animals found in the wild in the UAE": ["Arabian oryx", "Arabian gazelle", "Houbara bustard", "Dugong", "Hawksbill turtle", "Arabian leopard", "Sooty falcon"] }, ["Kangaroo", "Giant panda", "Polar bear", "Koala", "American bison", "Platypus"])));
+  return b.items;
+}
+
+/* =====================================================================
+   UAE IMMIGRATION LAW
+   ===================================================================== */
+function uaeImmigration() {
+  const b = builder("uae-immigration", TARGET_NEW);
+  b.hw([
+    ["Which federal law currently governs the entry and residence of foreigners in the UAE?", "*Federal Decree-Law No. 29 of 2021", "Federal Law No. 6 of 1973 (unchanged)", "Federal Decree-Law No. 33 of 2021", "Federal Law No. 21 of 1995"],
+    ["Which federal authority handles identity, residency, nationality and ports across the UAE?", "*ICP — the Federal Authority for Identity, Citizenship, Customs and Port Security", "MOHRE — the Ministry of Human Resources and Emiratisation", "RTA — the Roads and Transport Authority", "DHA — the Dubai Health Authority"],
+    ["Which body handles residency and visas specifically in Dubai?", "*GDRFA Dubai", "ICP Abu Dhabi", "Dubai Municipality", "Dubai Police"],
+    ["What are Amer centres in Dubai?", "*Customer centres for residency and visa services", "Driving schools", "Medical fitness clinics only", "Labour courts"],
+    ["What are Tadbeer centres?", "*MOHRE-licensed centres for recruiting domestic workers", "Visa centres for tourists", "Emirates ID printing offices", "Private schools"],
+    ["What are Tasheel centres?", "*MOHRE service centres for work permits and labour transactions", "Hospital registration desks", "Police stations", "Car registration offices"],
+    ["How long is a UAE Golden Visa valid for?", "*10 years, renewable", "5 years, non-renewable", "2 years", "For life"],
+    ["How long is a UAE Green Visa valid for?", "*5 years", "10 years", "2 years", "1 year"],
+    ["What is special about the Green Visa?", "*It is self-sponsored — no employer or UAE national sponsor is needed", "It is only for tourists", "It is only for Emirati citizens", "It cannot be renewed"],
+    ["What minimum property value qualifies an investor for a 10-year Golden Visa?", "*AED 2 million", "AED 500,000", "AED 750,000", "AED 10 million"],
+    ["Which monthly salary threshold applies to skilled professionals seeking a Golden Visa?", "*AED 30,000", "AED 10,000", "AED 15,000", "AED 50,000"],
+    ["Under the Green Visa for skilled employees, the minimum monthly salary is…", "*AED 15,000", "AED 5,000", "AED 30,000", "AED 50,000"],
+    ["A Green Visa for freelancers requires annual self-employment income of at least…", "*AED 360,000 over the previous two years", "AED 60,000 in the last month", "AED 1 million", "No income requirement"],
+    ["Golden Visa holders can stay outside the UAE for…", "*Any length of time without the visa being cancelled", "No more than 30 days", "No more than 90 days", "No more than 6 months"],
+    ["An ordinary UAE residence visa is normally cancelled if the holder stays outside the UAE for more than…", "*6 months (180 days) in a row", "30 days", "90 days", "2 years"],
+    ["Since the 2022 reforms, up to what age can residents sponsor their sons?", "*25", "18", "21", "30"],
+    ["Under the 2022 reforms, residents can sponsor unmarried daughters…", "*With no age limit", "Only until 18", "Only until 21", "Only until 25"],
+    ["What is the standard minimum monthly salary for a resident to sponsor a spouse and children?", "*AED 4,000, or AED 3,000 plus accommodation", "AED 1,000", "AED 10,000 with no alternative", "AED 25,000"],
+    ["Since 2022, what is the overstay fine for each extra day in the UAE?", "*AED 50 per day", "AED 100 per day", "AED 25 per day", "AED 500 per day"],
+    ["Golden and Green Visa holders get a grace period after their residence ends of up to…", "*6 months", "7 days", "30 days", "2 years"],
+    ["Since 2022, what has replaced the residence visa sticker in passports?", "*The Emirates ID card", "A paper letter from the employer", "A stamp from the airport", "A bank certificate"],
+    ["The 15-digit Emirates ID number begins with which code for the UAE?", "*784", "971", "001", "800"],
+    ["Which test must applicants pass before a UAE residence visa is issued?", "*A medical fitness test", "A driving test", "An Arabic language exam", "A swimming test"],
+    ["What is UAE PASS?", "*The national digital identity app for government services", "A metro card", "A free-zone trade licence", "A tourist visa"],
+    ["How long is the UAE’s multiple-entry tourist visa valid for?", "*5 years", "1 month", "10 years", "6 months"],
+    ["On the 5-year multiple-entry tourist visa, each stay can last up to…", "*90 days, extendable once by another 90", "14 days", "1 year", "365 days without breaks"],
+    ["The job-seeker visa lets people enter the UAE to look for work for up to…", "*60, 90 or 120 days", "1 year", "5 years", "7 days"],
+    ["Who can apply for the UAE retirement visa?", "*Residents and expats aged 55 or older who meet financial criteria", "Anyone over 18", "Only Emirati citizens", "Only people under 40"],
+    ["What does the UAE remote work visa allow?", "*Living in the UAE while working for an employer abroad", "Working for any UAE company without a permit", "Owning land anywhere in the UAE", "Applying for citizenship"],
+    ["How long is the UAE remote work visa valid?", "*1 year, renewable", "10 years", "30 days", "5 years"],
+    ["Which visa is aimed at people who contribute to protecting the environment?", "*The Blue Residency", "The Green Visa", "The Golden Visa", "The transit visa"],
+    ["Within how many days of birth should parents apply for a newborn’s UAE residence visa?", "*120 days", "7 days", "1 year", "30 days"],
+    ["Which law covers UAE nationality and passports?", "*Federal Law No. 17 of 1972", "Federal Decree-Law No. 29 of 2021", "Federal Law No. 8 of 1980", "Federal Law No. 21 of 1995"],
+    ["Since 2021, which group may be nominated for UAE citizenship under amended rules?", "*Investors, talented professionals and their families", "Any tourist after 30 days", "Anyone who buys a car", "Anyone who learns Arabic"],
+    ["Who issues work permits to private-sector employees in mainland UAE?", "*MOHRE", "ICP", "RTA", "The Central Bank"],
+    ["Who usually pays for an employee’s residence visa in the UAE?", "*The employer", "The employee", "The embassy", "The free zone’s tenants jointly"],
+    ["GCC citizens visiting the UAE generally…", "*Do not need a visa", "Need a 30-day visit visa", "Need a work permit", "Need a Golden Visa"],
+    ["A “work abandonment” (formerly absconding) report is filed when…", "*An employee stops coming to work without notice", "A tourist overstays", "A car is abandoned", "A company closes"],
+    ["Which document proves a foreign resident’s identity day to day inside the UAE?", "*The Emirates ID", "A boarding pass", "A hotel booking", "A driving school file"],
+    ["The usual validity of a private-sector employment residence visa is…", "*2 years", "10 years", "6 months", "5 years"],
+    ["Residents can sponsor parents if they meet higher requirements, mainly…", "*Salary and suitable housing thresholds", "Owning two cars", "Speaking fluent Arabic", "Having lived abroad 10 years"],
+    ["What happens to a Golden Visa holder’s family members if the holder dies?", "*They can stay until their own permits expire", "They must leave within 7 days", "Their visas are cancelled immediately", "They become citizens"],
+    ["A Golden Visa holder can sponsor domestic helpers…", "*Without a numerical limit", "Only one", "Only two", "None at all"],
+    ["Which ID do UAE smart gates at airports scan for residents?", "*The Emirates ID or passport with registered biometrics", "A library card", "A trade licence", "A tenancy contract"],
+    ["Free-zone employees normally get residence visas through…", "*Their free-zone authority", "The RTA", "Their landlord", "A bank"]
+  ]);
+  const VISAS = [["Golden Visa", "10 years"], ["Blue Residency", "10 years"], ["Green Visa", "5 years"], ["Retirement visa", "5 years"], ["Multiple-entry tourist visa", "5 years"], ["Remote work visa", "1 year"], ["Standard private-sector employment residence", "2 years"], ["Job-seeker visa", "up to 120 days"]];
+  b.pairs(VISAS, x => "How long is this UAE visa or residence valid for: " + x + "?");
+  const BODIES = [["ICP", "federal identity, residency, nationality, customs and ports"], ["GDRFA Dubai", "residency and visas in Dubai"], ["MOHRE", "work permits and private-sector labour relations"], ["Amer centres", "customer service for Dubai residency transactions"], ["Tasheel centres", "MOHRE labour transactions for companies"], ["Tadbeer centres", "domestic worker recruitment and contracts"], ["UAE PASS", "secure digital login to government services"], ["Ministry of Foreign Affairs", "attesting documents issued abroad"], ["Ministry of Interior", "police and federal security matters"], ["Free-zone authorities", "visas for companies registered in free zones"]];
+  b.both(BODIES, x => "What is " + x + " mainly responsible for?", y => "Which body or service handles " + y + "?");
+  const CRITERIA = [["Golden Visa (real estate investor)", "property worth at least AED 2 million"], ["Golden Visa (skilled professional)", "a monthly salary of at least AED 30,000 and a bachelor’s degree"], ["Green Visa (skilled employee)", "a monthly salary of at least AED 15,000 and a bachelor’s degree"], ["Green Visa (freelancer)", "self-employment income of at least AED 360,000 a year for two years"], ["Retirement visa", "being 55 or older and meeting savings, property or income criteria"], ["Remote work visa", "a job with an employer outside the UAE"], ["Job-seeker visa", "a high skill level or a degree from a top-ranked university"], ["Family sponsorship of a spouse", "a salary of AED 4,000, or AED 3,000 plus housing"], ["Blue Residency", "outstanding contributions to protecting the environment"]];
+  b.both(CRITERIA, x => "Which requirement belongs to the " + x + "?", y => "Which UAE visa route depends on " + y + "?");
+  const TERMS = [["Sponsor", "the person or company legally responsible for a resident’s visa"], ["Entry permit", "approval to enter the UAE before a residence visa is issued"], ["Change of status", "switching visa type without leaving the UAE"], ["Grace period", "time allowed to stay legally after a visa ends or is cancelled"], ["Overstay", "staying after a visa or grace period has expired"], ["Medical fitness test", "a health screening required for residence"], ["Biometrics", "fingerprints and photo taken for the Emirates ID"], ["Visa cancellation", "formally ending a residence visa"], ["Attestation", "official verification of a document such as a degree certificate"], ["Deportation", "removing a foreigner from the UAE by order"], ["Entry ban", "a bar on returning to the UAE"], ["Dependant", "a family member sponsored by a resident"], ["Self-sponsorship", "a resident acting as their own sponsor"], ["Work permit", "MOHRE approval allowing a foreigner to work for a mainland employer"]];
+  b.both(TERMS, x => "In UAE immigration, what does “" + x.toLowerCase() + "” mean?", y => "Which immigration term means " + y + "?");
+  const G = [{
+    "long-term UAE residence options": ["Golden Visa", "Green Visa", "Blue Residency", "Retirement visa", "Employment residence visa", "Family residence visa"],
+    "short-term UAE entry permits": ["Single-entry tourist visa", "Transit visa", "Job-seeker visa", "Visit visa for relatives", "Medical treatment visa"]
+  }, {
+    "groups eligible for a Golden Visa": ["Real estate investors", "Entrepreneurs", "Scientists and researchers", "Outstanding students and graduates", "Exceptional talents", "Humanitarian pioneers", "Frontline heroes"],
+    "documents needed for most residence applications": ["Passport copy", "Passport photo", "Medical fitness result", "Health insurance", "Entry permit"]
+  }, {
+    "Golden Visa benefits": ["No sponsor needed", "Valid for 10 years", "Unlimited time outside the UAE", "Sponsoring domestic helpers without a limit", "Family can stay after the holder’s death"],
+    "consequences of overstaying": ["Daily fines", "Possible entry ban", "Possible deportation", "Problems renewing future visas"]
+  }];
+  const gens = familyGroups(b, G).concat(decoyGroups(b, { "family members a resident can usually sponsor": ["Spouse", "Sons under 25", "Unmarried daughters", "Parents (with extra conditions)", "Children with disabilities of any age"] }, ["A neighbour", "A work colleague", "A friend’s child", "A business client", "A flatmate"]));
+  gens.push(
+    () => { const d = 1 + b.ri(120), f = d * 50; return b.add("At the UAE overstay fine of AED 50 a day, what is the fine for " + d + " day" + (d > 1 ? "s" : "") + " of overstay?", ["AED " + fmtNum(f)], b.wrongNums(f, [d * 100, d * 25, (d + 1) * 50], [50, 100, 150]).map(x => "AED " + fmtNum(x))); },
+    () => { const age = 2 + b.ri(30), ok = age < 25; return age !== 25 && b.add("A resident’s son is " + age + " and single. Under the 2022 rules, can the resident still sponsor him as a dependant?", [ok ? "Yes — sons can be sponsored up to age 25" : "Not under the standard rule — sons are sponsored up to age 25"], ok ? ["No — sons can only be sponsored until 18", "No — sons can only be sponsored until 21", "Only if he is studying abroad"] : ["Yes — sons can be sponsored at any age", "Yes — as long as he is unmarried", "Yes — until age 30"]); },
+    () => { const days = 30 * (1 + b.ri(11)) + b.ri(25), out = days > 180; return Math.abs(days - 180) > 7 && b.add("A resident with a standard (non-Golden) residence visa has been outside the UAE for " + days + " days in a row. What is the usual rule?", [out ? "The visa is normally cancelled — the limit is 180 days" : "The visa stays valid — the usual limit is 180 days"], out ? ["Nothing happens — there is no limit", "The visa is valid for up to 365 days abroad", "The visa only lapses after 2 years"] : ["The visa is already cancelled after 30 days", "The visa is cancelled after 90 days", "The visa is cancelled after 60 days"]); }
+  );
+  b.fill(gens);
+  return b.items;
+}
+
+/* =====================================================================
+   UAE HR POLICIES (mainly Federal Decree-Law No. 33 of 2021 on labour relations)
+   ===================================================================== */
+function uaeHR() {
+  const b = builder("uae-hr", TARGET_NEW);
+  b.hw([
+    ["Which law regulates private-sector employment in mainland UAE?", "*Federal Decree-Law No. 33 of 2021", "Federal Law No. 8 of 1980 (still in force)", "Federal Decree-Law No. 29 of 2021", "Federal Law No. 21 of 1995"],
+    ["When did the UAE’s current labour law come into force?", "*2 February 2022", "1 January 2020", "2 December 1971", "1 March 2025"],
+    ["Which ministry oversees private-sector labour relations in the UAE?", "*The Ministry of Human Resources and Emiratisation (MOHRE)", "The Ministry of Interior", "The Ministry of Economy", "The Ministry of Health and Prevention"],
+    ["What is the maximum probation period under UAE labour law?", "*6 months", "3 months", "12 months", "1 month"],
+    ["How much written notice must an employer give to end employment during probation?", "*14 days", "30 days", "90 days", "None"],
+    ["An employee on probation who wants to move to another UAE employer must give at least…", "*1 month’s notice", "7 days’ notice", "3 months’ notice", "No notice"],
+    ["An employee on probation who wants to leave the UAE must give at least…", "*14 days’ notice", "1 day’s notice", "60 days’ notice", "6 months’ notice"],
+    ["What is the allowed range for notice periods after probation?", "*30 to 90 days", "7 to 14 days", "90 to 180 days", "Exactly 60 days"],
+    ["How much paid annual leave does a full-time employee earn after one year of service?", "*30 calendar days", "14 days", "21 days", "45 days"],
+    ["With more than 6 months’ but under 1 year’s service, annual leave accrues at…", "*2 days per month", "1 day per month", "3 days per month", "Nothing until one year"],
+    ["What is the normal maximum for working hours in the private sector?", "*8 hours a day, 48 hours a week", "10 hours a day, 60 a week", "6 hours a day, 36 a week", "12 hours a day, 72 a week"],
+    ["Overtime is normally paid at the basic hourly wage plus at least…", "*25%", "10%", "50%", "100%"],
+    ["Overtime worked between 10 pm and 4 am is paid at the basic hourly wage plus at least…", "*50%", "25%", "75%", "100%"],
+    ["Overtime should not exceed how many hours a day, under the general rule?", "*2 hours", "4 hours", "6 hours", "There is no limit"],
+    ["How many days of sick leave can an employee take in a year (after probation)?", "*Up to 90 days", "Up to 30 days", "Up to 15 days", "Unlimited"],
+    ["How is sick leave paid under UAE labour law?", "*15 days full pay, 30 days half pay, then 45 days unpaid", "90 days full pay", "30 days full pay, then unpaid", "All sick leave is unpaid"],
+    ["How long is maternity leave in the private sector?", "*60 days: 45 on full pay and 15 on half pay", "30 days unpaid", "90 days on full pay", "14 days on full pay"],
+    ["After returning from maternity leave, a mother is entitled to nursing breaks of…", "*Up to 1 hour a day for 6 months", "15 minutes a week", "2 hours a day for 2 years", "Nothing extra"],
+    ["How much parental leave do private-sector parents get after a child’s birth?", "*5 working days, within 6 months of the birth", "1 day", "30 days", "None"],
+    ["How much bereavement leave is given for the death of a spouse?", "*5 days", "1 day", "3 days", "10 days"],
+    ["How much bereavement leave is given for the death of a parent, child, sibling, grandparent or grandchild?", "*3 days", "1 day", "5 days", "7 days"],
+    ["Study leave for exams, for employees with at least 2 years’ service, is…", "*10 working days a year", "30 days a year", "2 days a year", "Not allowed"],
+    ["End-of-service gratuity for the first 5 years is based on…", "*21 days’ basic wage per year", "30 days’ total wage per year", "7 days’ basic wage per year", "One month’s total salary per year"],
+    ["After 5 years, each further year of service earns gratuity of…", "*30 days’ basic wage", "21 days’ basic wage", "45 days’ basic wage", "15 days’ basic wage"],
+    ["The total end-of-service gratuity cannot exceed…", "*2 years’ wages", "6 months’ wages", "5 years’ wages", "There is no cap"],
+    ["How long must an employee work before qualifying for end-of-service gratuity?", "*At least 1 year of continuous service", "3 months", "5 years", "10 years"],
+    ["Within how many days of the contract ending must final dues be paid?", "*14 days", "60 days", "6 months", "1 year"],
+    ["What is the minimum age for employment in the UAE?", "*15 years", "12 years", "18 years", "21 years"],
+    ["Employees aged 15–18 (juveniles) may NOT…", "*Work at night or do overtime", "Take annual leave", "Receive a salary", "Join a training course"],
+    ["During the summer midday break, outdoor work under direct sun stops between…", "*12:30 pm and 3:00 pm", "9:00 am and 11:00 am", "3:00 pm and 6:00 pm", "11:00 am and 1:00 pm"],
+    ["The midday break for outdoor workers applies from…", "*15 June to 15 September", "1 January to 31 March", "1 May to 31 December", "Ramadan only"],
+    ["A non-compete clause in a UAE employment contract can last at most…", "*2 years after the contract ends", "6 months", "5 years", "For life"],
+    ["Under the 2021 labour law, women must receive…", "*The same pay as men for the same work or work of equal value", "80% of men’s pay", "Pay set only by negotiation", "Higher pay than men"],
+    ["Can a UAE employer keep an employee’s passport?", "*No — confiscating official documents is prohibited", "Yes, always", "Yes, during probation", "Only for managers"],
+    ["Who pays recruitment fees for hiring an employee in the UAE?", "*The employer — they cannot be charged to the worker", "The worker", "The embassy", "Split 50/50"],
+    ["What does WPS stand for in UAE payroll?", "*Wage Protection System", "Work Permit Service", "Worker Pension Scheme", "Weekly Pay Schedule"],
+    ["An employee can be dismissed without notice for unjustified absence of more than…", "*20 non-consecutive days or 7 consecutive days in a year", "3 days in a year", "1 day without a note", "60 days in a year"],
+    ["Up to what claim value can MOHRE itself decide a labour dispute (since 2024)?", "*AED 50,000", "AED 5,000", "AED 500,000", "Any amount"],
+    ["Since 1 January 2023, which insurance has been compulsory for most private-sector and federal employees?", "*Involuntary loss of employment (unemployment) insurance", "Life insurance", "Car insurance", "Travel insurance"],
+    ["Unemployment insurance pays out up to what share of the basic salary?", "*60%", "100%", "25%", "80%"],
+    ["For how long can unemployment insurance benefits be paid per claim?", "*Up to 3 months", "Up to 12 months", "Up to 2 weeks", "Indefinitely"],
+    ["Employees with basic salary of AED 16,000 or less pay how much per month for unemployment insurance?", "*AED 5", "AED 50", "AED 100", "AED 10"],
+    ["Under Emiratisation rules, private companies with 50+ employees must raise their share of skilled Emirati staff by…", "*2% a year", "10% a year", "0.5% a year", "25% at once"],
+    ["What is Nafis?", "*A federal programme supporting Emiratis in private-sector jobs", "A visa type", "A health insurance company", "A Dubai labour court"],
+    ["Which financial free zones have their own employment laws?", "*DIFC and ADGM", "Dubai Mall and Yas Mall", "JAFZA and the RTA", "None"],
+    ["In the DIFC, what replaced end-of-service gratuity in 2020?", "*DEWS, a workplace savings scheme", "Nothing — gratuity was abolished", "A one-off bonus", "Unemployment insurance"],
+    ["Which authority manages pensions for Emiratis in the federal and private sectors?", "*GPSSA", "MOHRE", "ICP", "The RTA"],
+    ["Under the 2021 law, at least how many paid days of weekly rest must employees get?", "*1 day a week", "None", "3 days a week", "1 day a month"],
+    ["Which of these work models are recognised by the 2021 labour law?", "*Part-time work", "*Job sharing", "Unpaid internships with no contract", "Working with no rest days"],
+    ["Which of these are banned in UAE workplaces under the 2021 law?", "*Sexual harassment", "*Bullying", "Performance reviews", "Training requirements"],
+    ["If an employee resigns after 3 years under the 2021 law, their gratuity is…", "*Calculated the same way as for dismissal", "Reduced by two-thirds", "Cancelled completely", "Doubled"],
+    ["During Ramadan, private-sector working hours are usually reduced by…", "*2 hours a day", "4 hours a day", "30 minutes a day", "They don’t change"]
+  ]);
+  const HR = [["Onboarding", "integrating a new employee into the organisation"], ["Offboarding", "managing an employee’s exit from the organisation"], ["KPI", "a measurable target used to track performance"], ["Performance appraisal", "a formal review of an employee’s work"], ["Job description", "a document listing a role’s duties and requirements"], ["Organisation chart", "a diagram of reporting lines"], ["Succession planning", "preparing people to fill key roles in future"], ["Exit interview", "a conversation with a departing employee about their experience"], ["Attrition", "the rate at which employees leave"], ["Headcount", "the total number of employees"], ["Employee handbook", "a guide to company policies and rules"], ["Code of conduct", "rules for expected ethical behaviour"], ["Grievance procedure", "the formal process for raising a complaint"], ["Disciplinary procedure", "the formal steps taken when rules are broken"], ["360-degree feedback", "feedback from managers, peers and direct reports"], ["Performance improvement plan", "a structured plan to fix underperformance"], ["SMART goals", "objectives that are specific, measurable, achievable, relevant and time-bound"], ["Talent acquisition", "finding and hiring new staff"], ["Learning and development", "training to build employees’ skills"], ["Employee engagement", "how committed and motivated staff feel"], ["Whistleblowing policy", "a safe way to report wrongdoing"], ["Conflict of interest policy", "rules for when personal interests clash with the job"], ["Compensation and benefits", "salary, allowances and perks"], ["Payroll", "calculating and paying employees’ wages"], ["Basic salary", "the fixed pay used to calculate gratuity and overtime"], ["Allowances", "extra payments such as housing or transport"], ["Job evaluation", "ranking roles to set fair pay grades"], ["Workforce planning", "forecasting future staffing needs"]];
+  b.both(HR, x => "In HR, what does “" + x + "” refer to?", y => "Which HR term describes " + y + "?");
+  const ART = [["Forging identity documents", "dismissal without notice"], ["Disclosing the employer’s trade secrets", "dismissal without notice"], ["Being drunk or under the influence of drugs at work", "dismissal without notice"], ["Assaulting a colleague or manager at work", "dismissal without notice"], ["Unjustified absence of 7 consecutive days", "dismissal without notice"], ["The employer failing to pay wages", "the employee may leave without notice"], ["The employer assaulting or harassing the employee", "the employee may leave without notice"], ["A serious danger at work that the employer knows of and fails to fix", "the employee may leave without notice"]];
+  b.add("Which of these can allow an employer to dismiss an employee without notice?", [ART[0][0]], ["Asking for annual leave", "Getting married", "Taking approved sick leave"]);
+  b.add("Which of these can allow an employee to leave without giving notice?", [ART[5][0]], ["Being asked to attend training", "A change in the office layout", "Receiving a performance review"]);
+  const G = [{
+    "grounds for dismissal without notice": ART.filter(r => r[1] === "dismissal without notice").map(r => r[0]),
+    "situations letting an employee leave without notice": ART.filter(r => r[1] !== "dismissal without notice").map(r => r[0])
+  }, {
+    "work models in the 2021 labour law": ["Full-time", "Part-time", "Temporary work", "Flexible work", "Remote work", "Job sharing"],
+    "practices the law prohibits": ["Holding an employee’s passport", "Charging workers recruitment fees", "Workplace harassment", "Discrimination based on religion or gender", "Forced labour"]
+  }, {
+    "types of leave in UAE labour law": ["Annual leave", "Sick leave", "Maternity leave", "Parental leave", "Bereavement leave", "Study leave"],
+    "parts of an end-of-service settlement": ["Gratuity", "Unpaid salary", "Unused annual leave pay", "Repatriation ticket (if agreed)"]
+  }];
+  const gens = familyGroups(b, G).concat(decoyGroups(b, { "official paid public holidays in the UAE": ["New Year’s Day", "Eid al-Fitr", "Arafat Day", "Eid al-Adha", "Islamic New Year", "The Prophet’s Birthday", "National Day"] }, ["Valentine’s Day", "Halloween", "Labour Day (1 May)", "Thanksgiving", "Easter Monday"]));
+  gens.push(
+    () => { const basic = 30 * (100 + b.ri(700)), y = 1 + b.ri(20), days = y <= 5 ? 21 * y : 105 + 30 * (y - 5), g = basic / 30 * days; const wrong = [basic / 30 * 21 * y, basic / 30 * 30 * y, basic * y].filter(v => v !== g); return b.add("Basic salary AED " + fmtNum(basic) + " a month, " + y + " full year" + (y > 1 ? "s" : "") + " of service. Using a daily wage of basic ÷ 30, what is the gratuity?", ["AED " + fmtNum(g)], uniq(wrong.concat(b.nearNums(g, 3, [basic / 30, basic / 10, basic]))).filter(v => v !== g).slice(0, 3).map(v => "AED " + fmtNum(v))); },
+    () => { const y = 1 + b.ri(20), days = y <= 5 ? 21 * y : 105 + 30 * (y - 5); return b.add("How many days’ basic wage of gratuity are earned after " + y + " full year" + (y > 1 ? "s" : "") + " of service?", [days + " days"], b.wrongNums(days, [21 * y, 30 * y, 30 * (y - 1)].filter(v => v > 0), [7, 9, 21, 30]).map(v => v + " days")); },
+    () => { const h = 20 + 5 * b.ri(30), n = 1 + b.ri(20), night = b.r() < .4, rate = night ? 1.5 : 1.25, pay = h * n * rate; if (!Number.isInteger(pay)) return false; return b.add("Basic hourly wage AED " + h + ". An employee works " + n + " overtime hour" + (n > 1 ? "s" : "") + (night ? " between 10 pm and 4 am" : " during the day") + ". What is the minimum overtime pay?", ["AED " + fmtNum(pay)], uniq([h * n, h * n * (night ? 1.25 : 1.5), h * n * 2].filter(Number.isInteger)).filter(v => v !== pay).slice(0, 3).map(v => "AED " + fmtNum(v))); },
+    () => { const d = 1 + b.ri(90), a = d <= 15 ? "Full pay" : d <= 45 ? "Half pay" : "Unpaid"; return b.add("After probation, how is day " + d + " of sick leave in the same year paid?", [a], ["Full pay", "Half pay", "Unpaid", "Double pay"].filter(x => x !== a)); },
+    () => { const d = 1 + b.ri(60), a = d <= 45 ? "Full pay" : "Half pay"; return b.add("How is day " + d + " of a private-sector employee’s maternity leave paid?", [a], ["Full pay", "Half pay", "Unpaid", "Double pay"].filter(x => x !== a).slice(0, 3)); },
+    () => { const m = 7 + b.ri(5); return b.add("An employee has worked " + m + " full months and has not yet completed a year. How much annual leave have they earned?", [(2 * m) + " days"], b.wrongNums(2 * m, [m, 30, Math.round(2.5 * m)], [1, 2, 4]).map(v => v + " days")); }
+  );
+  b.fill(gens);
+  return b.items;
+}
+
+/* =====================================================================
+   UAE ROAD LAWS
+   ===================================================================== */
+function uaeRoad() {
+  const b = builder("uae-road", TARGET_NEW);
+  b.hw([
+    ["Which federal law replaced the UAE’s 1995 traffic law, taking effect in March 2025?", "*Federal Decree-Law No. 14 of 2024", "Federal Law No. 21 of 1995 (still unchanged)", "Federal Decree-Law No. 33 of 2021", "Federal Decree-Law No. 29 of 2021"],
+    ["Under the traffic law in force since March 2025, what is the minimum age for a car driving licence?", "*17", "16", "18", "21"],
+    ["On which side of the road do vehicles drive in the UAE?", "*The right", "The left", "Either side", "The centre"],
+    ["On which side should you normally overtake in the UAE?", "*On the left", "On the right", "On the hard shoulder", "On whichever side is empty"],
+    ["Who must wear a seatbelt in a moving car in the UAE?", "*Everyone in the car, front and back", "Only the driver", "Only front-seat passengers", "Only children"],
+    ["Children under what age must ride in a child safety seat?", "*4 years", "1 year", "8 years", "12 years"],
+    ["Children under 10, or shorter than 145 cm, may not sit…", "*In the front seat", "In the back seat", "Behind the driver", "In a child seat"],
+    ["What is the legal alcohol limit for drivers in the UAE?", "*Zero — any amount is an offence", "0.05% blood alcohol", "0.08% blood alcohol", "Two drinks"],
+    ["How many black points within 12 months lead to a licence suspension?", "*24", "12", "18", "30"],
+    ["Reaching 24 black points for the first time suspends a licence for…", "*3 months", "1 month", "1 year", "Permanently"],
+    ["Reaching 24 black points for the second time suspends a licence for…", "*6 months", "3 months", "2 years", "1 week"],
+    ["Reaching 24 black points for the third time suspends a licence for…", "*1 year", "6 months", "3 months", "1 month"],
+    ["What is the UAE’s emergency number for the police?", "*999", "998", "997", "911"],
+    ["What is the UAE’s emergency number for an ambulance?", "*998", "999", "997", "112"],
+    ["What is the UAE’s emergency number for the fire service (Civil Defence)?", "*997", "998", "999", "995"],
+    ["What is Dubai Police’s non-emergency number?", "*901", "999", "800-123", "111"],
+    ["The hard shoulder may be used only…", "*In an emergency or breakdown", "To overtake slow traffic", "When you are late", "For U-turns"],
+    ["What must drivers do when a school bus stops and extends its “STOP” sign?", "*Stop and wait until the sign is folded away", "Slow down and pass carefully", "Sound the horn and pass", "Overtake from the right"],
+    ["Failing to stop for a school bus’s extended STOP sign carries a fine of…", "*AED 1,000 and 10 black points", "AED 100 and no points", "AED 300 and 2 black points", "A warning only"],
+    ["What is “Salik”?", "*Dubai’s electronic road-toll system", "Abu Dhabi’s metro", "A parking app in Sharjah", "A type of number plate"],
+    ["What is “Darb”?", "*Abu Dhabi’s road-toll system", "Dubai’s tram", "A driving school", "The RTA’s fines app"],
+    ["What is a “Mulkiya”?", "*A vehicle registration card", "A driving licence", "A traffic fine", "A parking permit"],
+    ["How often must a private car’s registration be renewed in the UAE?", "*Every year", "Every 5 years", "Every 10 years", "Never"],
+    ["To renew a vehicle’s registration, you normally need…", "*Valid insurance and, for older cars, a passed technical inspection", "A new driving licence", "A passport stamp", "Nothing at all"],
+    ["When an emergency vehicle approaches with sirens and lights, you should…", "*Move aside safely and let it pass", "Speed up to stay ahead", "Stop in the middle of the lane", "Follow it closely"],
+    ["Using a hand-held mobile phone while driving is…", "*An offence with a fine and black points", "Allowed at low speed", "Allowed at traffic lights", "Allowed on highways only"],
+    ["Pedestrians in the UAE should cross roads…", "*Only at designated crossings, bridges or underpasses", "Anywhere traffic is slow", "Between parked cars", "On highways if quick"],
+    ["After a minor accident with no injuries in Dubai, drivers should…", "*Move the cars out of traffic and report it, for example through the Dubai Police app", "Leave the cars where they are for hours", "Drive away without reporting", "Argue in the middle of the road"],
+    ["Who decides the penalty for driving under the influence of alcohol or drugs?", "*The court", "The car dealer", "The insurance company", "The RTA call centre"],
+    ["Black points on a UAE licence are counted over…", "*12 months", "1 month", "5 years", "The whole life of the licence"]
+  ]);
+  // 2017 federal traffic fine schedule (Ministerial Resolution No. 178 of 2017)
+  const FINES = [["Jumping a red light", "AED 1,000"], ["Using a mobile phone while driving", "AED 800"], ["Driver not wearing a seatbelt", "AED 400"], ["Tailgating (not keeping a safe distance)", "AED 400"], ["Not giving way to emergency vehicles", "AED 3,000"], ["Not giving way to pedestrians at a crossing", "AED 500"], ["Overtaking from the hard shoulder", "AED 1,000"], ["Driving without number plates", "AED 3,000"], ["Throwing litter from a vehicle", "AED 1,000"], ["Driving at night without lights", "AED 500"], ["Child under 4 not in a child seat", "AED 400"], ["Speeding by more than 80 km/h", "AED 3,000"], ["Speeding by 61–80 km/h", "AED 2,000"], ["Speeding by up to 20 km/h", "AED 300"], ["Speeding by 21–30 km/h", "AED 600"], ["Speeding by 31–40 km/h", "AED 700"], ["Speeding by 41–50 km/h", "AED 1,000"], ["Speeding by 51–60 km/h", "AED 1,500"], ["Not stopping for a school bus’s STOP sign", "AED 1,000"]];
+  b.pairs(FINES, x => "Under the federal traffic fines schedule (2017), what is the fine for: " + x.toLowerCase() + "?");
+  const POINTS = [["Jumping a red light", "12 black points"], ["Using a mobile phone while driving", "4 black points"], ["Driver not wearing a seatbelt", "4 black points"], ["Tailgating", "4 black points"], ["Not giving way to emergency vehicles", "6 black points"], ["Not giving way to pedestrians at a crossing", "6 black points"], ["Overtaking from the hard shoulder", "6 black points"], ["Driving without number plates", "23 black points"], ["Throwing litter from a vehicle", "6 black points"], ["Driving at night without lights", "4 black points"], ["Speeding by more than 80 km/h", "23 black points"], ["Speeding by 61–80 km/h", "12 black points"], ["Driving under the influence of alcohol or drugs", "23 black points"], ["Not stopping for a school bus’s STOP sign", "10 black points"], ["Speeding by 51–60 km/h", "6 black points"]];
+  b.pairs(POINTS, x => "Under the federal traffic fines schedule (2017), how many black points for: " + x.toLowerCase() + "?");
+  const IMPOUND = [["Jumping a red light", "30 days"], ["Not giving way to emergency vehicles", "30 days"], ["Overtaking from the hard shoulder", "30 days"], ["Driving without number plates", "90 days"], ["Speeding by more than 80 km/h", "60 days"], ["Speeding by 61–80 km/h", "30 days"], ["Driving under the influence of alcohol or drugs", "60 days"], ["Speeding by 51–60 km/h", "15 days"]];
+  b.pairs(IMPOUND, x => "Under the 2017 federal schedule, for how long can the vehicle be impounded for: " + x.toLowerCase() + "?");
+  const NUMS = [["999", "Police"], ["998", "Ambulance"], ["997", "Fire service (Civil Defence)"], ["901", "Dubai Police non-emergency line"]];
+  b.add("Which pair of UAE phone numbers is correctly matched?", ["999 → Police"], ["998 → Fire service", "997 → Ambulance", "901 → Ambulance"]);
+  b.add("Which UAE phone number is NOT correctly matched?", ["999 → Ambulance"], NUMS.slice(1).map(([n, s]) => n + " → " + s));
+  const G = [{
+    "offences that can get a vehicle impounded (2017 schedule)": ["Jumping a red light", "Driving without number plates", "Overtaking from the hard shoulder", "Not giving way to emergency vehicles", "Speeding by more than 80 km/h", "Driving under the influence"],
+    "offences punished with a fine and points but no impoundment (2017 schedule)": ["Using a mobile phone while driving", "Not wearing a seatbelt", "Tailgating", "Not giving way to pedestrians at a crossing", "Throwing litter from a vehicle"]
+  }, {
+    "things the law requires": ["Seatbelts for all occupants", "Child seats for children under 4", "Annual vehicle registration renewal", "Valid motor insurance", "Stopping for a school bus’s STOP sign"],
+    "things the law forbids": ["Driving with any alcohol in the blood", "Using the hard shoulder to overtake", "Hand-held phone use while driving", "Children under 10 in the front seat", "Driving without number plates"]
+  }];
+  const gens = familyGroups(b, G).concat(decoyGroups(b, { "UAE emergency numbers": ["999", "998", "997"] }, ["911", "000", "100", "15"]));
+  const num = v => +String(v).replace(/[^0-9]/g, "");
+  gens.push(b.most(FINES.map(([v, f]) => [v, num(f)]), "Under the 2017 federal schedule, which of these offences carries the highest fine?", "Under the 2017 federal schedule, which of these offences carries the lowest fine?"));
+  gens.push(b.most(POINTS.map(([v, p]) => [v, num(p)]), "Under the 2017 federal schedule, which of these offences carries the most black points?", "Under the 2017 federal schedule, which of these offences carries the fewest black points?"));
+  const band = x => x <= 20 ? "AED 300" : x <= 30 ? "AED 600" : x <= 40 ? "AED 700" : x <= 50 ? "AED 1,000" : x <= 60 ? "AED 1,500" : x <= 80 ? "AED 2,000" : "AED 3,000";
+  const BANDS = ["AED 300", "AED 600", "AED 700", "AED 1,000", "AED 1,500", "AED 2,000", "AED 3,000"];
+  gens.push(
+    () => { const lim = [40, 60, 80, 100, 120, 140][b.ri(6)], x = 5 + b.ri(95), sp = lim + x, a = band(x), i = BANDS.indexOf(a); const near = BANDS.filter(v => v !== a).sort((p, q) => Math.abs(BANDS.indexOf(p) - i) - Math.abs(BANDS.indexOf(q) - i)).slice(0, 3); return b.add("A radar catches a car at " + sp + " km/h where the limit is " + lim + " km/h. Under the 2017 federal schedule, what is the fine?", [a], near); },
+    () => { const pts = [4, 6, 10, 12, 23], n = 2 + b.ri(3), picks = Array.from({ length: n }, () => b.pick(pts)), tot = picks.reduce((s, v) => s + v, 0), ans = tot >= 24 ? "Yes — 24 or more points means suspension" : "No — suspension starts at 24 points"; return b.add("Within 12 months, a driver collects " + picks.join(" + ") + " black points (" + tot + " in total). Is the licence suspended?", [ans], tot >= 24 ? ["No — suspension starts at 30 points", "No — points never cause suspension", "Only if the driver is under 21"] : ["Yes — suspension starts at 12 points", "Yes — suspension starts at 18 points", "Yes — any points cause suspension"]); }
+  );
+  b.fill(gens);
+  return b.items;
+}
+
+/* =====================================================================
+   RTA DRIVING LICENSE (theory-test style)
+   ===================================================================== */
+function rtaLicense() {
+  const b = builder("rta-license", TARGET_NEW);
+  b.hw([
+    ["What does RTA stand for in Dubai?", "*Roads and Transport Authority", "Road Traffic Administration", "Regional Transit Agency", "Royal Traffic Authority"],
+    ["In which year was Dubai’s RTA established?", "*2005", "1995", "2010", "1971"],
+    ["Where do you open a learning file for a Dubai driving licence?", "*At an RTA-approved driving institute", "At any car dealership", "At the airport", "At a bank"],
+    ["Before learning to drive in Dubai, applicants must pass…", "*An eye test at an RTA-approved optician", "A swimming test", "A maths exam", "A car mechanics course"],
+    ["Which of these is part of the RTA licensing journey?", "*A theory test", "A cooking test", "A typing test", "A fitness run"],
+    ["Which test checks that you can park in different ways, such as parallel and garage parking?", "*The parking test", "The theory test", "The eye test", "The road test"],
+    ["Which is the final test before a Dubai licence is issued?", "*The road test with an RTA examiner", "The eye test", "The theory test", "The parking test"],
+    ["A learner driver in Dubai may drive on public roads…", "*Only with an approved instructor in a training vehicle", "Alone at night", "With any friend who has a licence", "Anywhere after the theory test"],
+    ["“Golden Chance” lets holders of licences from some countries…", "*Take the road test directly without full training", "Skip all tests forever", "Drive without insurance", "Get a free car"],
+    ["Holders of licences from certain countries, such as the UK, Germany or Canada, can usually…", "*Exchange them for a UAE licence without tests", "Never drive in the UAE", "Drive only taxis", "Drive only with a learner plate"],
+    ["What shape is a STOP sign?", "*An octagon (8 sides)", "A triangle", "A circle", "A square"],
+    ["What shape is a GIVE WAY sign?", "*A triangle pointing down", "An octagon", "A blue circle", "A rectangle"],
+    ["What do red triangular signs usually do?", "*Warn of a hazard ahead", "Give orders you must obey", "Show directions", "Mark tourist sites"],
+    ["What do red circular signs usually do?", "*Prohibit something", "Give directions", "Warn of hazards", "Show services"],
+    ["What do blue circular signs usually do?", "*Tell you what you must do", "Forbid something", "Warn of danger", "Show distances"],
+    ["What colour are signs pointing to tourist attractions in the UAE?", "*Brown", "Red", "Yellow", "Black"],
+    ["What does a flashing amber traffic light mean?", "*Proceed with caution", "Stop and wait", "Speed up", "The road is closed"],
+    ["What does a steady amber light mean when you’re approaching it?", "*Stop, unless you are too close to stop safely", "Speed up to beat the red", "Go — it’s the same as green", "Turn off your engine"],
+    ["What does a green arrow signal mean?", "*You may go in the direction of the arrow if the way is clear", "Stop", "U-turn is banned", "Pedestrians cross"],
+    ["When approaching a roundabout, who has priority?", "*Traffic already on the roundabout, coming from the left", "Traffic entering from the right", "The biggest vehicle", "Whoever is fastest"],
+    ["What should you do before changing lanes?", "*Check mirrors and the blind spot, then signal", "Signal and move at once", "Sound the horn", "Brake hard"],
+    ["What is the blind spot?", "*An area around the car you can’t see in the mirrors", "A dark tunnel", "The area under the bonnet", "A broken headlight"],
+    ["What is the recommended routine before any manoeuvre?", "*Mirror – signal – manoeuvre", "Signal – brake – mirror", "Horn – signal – go", "Manoeuvre – mirror – signal"],
+    ["In good conditions, what minimum gap should you keep from the car in front?", "*At least 2 seconds", "Half a second", "One car length at any speed", "No gap is needed"],
+    ["In rain, fog or sandstorms, your following distance should be…", "*Increased", "Reduced", "Unchanged", "Zero"],
+    ["If a tyre bursts while driving, you should…", "*Hold the wheel firmly, ease off the accelerator and slow gradually", "Brake as hard as you can", "Swerve to the hard shoulder at once", "Accelerate"],
+    ["If your car aquaplanes on a wet road, you should…", "*Ease off the accelerator and keep the steering straight", "Brake hard", "Turn the wheel sharply", "Accelerate to get through"],
+    ["In a rear-wheel skid, you should steer…", "*In the same direction as the skid", "In the opposite direction to the skid", "Not at all — let go of the wheel", "Hard to the left always"],
+    ["How should you brake in an emergency in a car with ABS?", "*Press the brake firmly and keep pressing", "Pump the brake quickly", "Pull the handbrake", "Brake gently and let go"],
+    ["If your brakes fail, which is the best first step?", "*Pump the brake, change to a lower gear and use the handbrake gradually", "Switch off the engine at once", "Open the door", "Accelerate"],
+    ["If your engine overheats, you should…", "*Stop safely, switch off and wait before opening the radiator", "Open the hot radiator cap immediately", "Keep driving fast to cool it", "Pour cold water on the hot engine"],
+    ["When should tyre pressure be checked?", "*When the tyres are cold", "Right after a long, fast drive", "Only once a year", "Only when a tyre is flat"],
+    ["In fog or a sandstorm, which lights should you use?", "*Dipped (low-beam) headlights", "Full beam only", "No lights", "Hazard lights while driving fast"],
+    ["When should you dip your headlights at night?", "*When there is oncoming traffic or a vehicle ahead", "Never", "Only in the city", "Only in rain"],
+    ["If dazzled by oncoming headlights, you should…", "*Slow down and look towards the right edge of the road", "Flash your full beam back", "Close your eyes briefly", "Speed up"],
+    ["Your car breaks down on a highway. What should you do?", "*Move onto the hard shoulder, turn on hazard lights and place a warning triangle behind the car", "Stop in your lane", "Leave the car and walk across the road", "Push it along the fast lane"],
+    ["When parking downhill next to a kerb, turn your front wheels…", "*Towards the kerb", "Away from the kerb", "Straight ahead", "It doesn’t matter"],
+    ["When parking uphill next to a kerb, turn your front wheels…", "*Away from the kerb", "Towards the kerb", "Straight ahead", "Fully left always"],
+    ["What does a yellow box junction mean?", "*Don’t enter unless your exit is clear", "Park here", "Buses only", "Stop here for at least 1 minute"],
+    ["What does a continuous white line in the middle of the road mean?", "*Do not cross it", "You may cross it to overtake", "It marks a bus lane", "It marks a parking area"],
+    ["What does a broken white line between lanes mean?", "*You may cross it when it’s safe", "You must never cross it", "Stop here", "End of the road"],
+    ["Diagonal hatched (striped) areas on the road mean…", "*Do not drive or stop in them", "Overtaking lanes", "Parking bays", "Emergency vehicles only, at any speed"],
+    ["Where should you stop at a red light?", "*Behind the white stop line", "In the middle of the junction", "On the pedestrian crossing", "Wherever there is space"],
+    ["At a zebra crossing with a pedestrian waiting, you should…", "*Stop and let them cross", "Sound the horn and continue", "Speed up", "Flash your lights to hurry them"],
+    ["Where is the hand position commonly taught for steering?", "*About 9 and 3 o’clock", "12 o’clock with one hand", "6 o’clock", "Both hands at 12 o’clock"],
+    ["How should the head restraint be adjusted?", "*With its top roughly level with the top of your head", "As low as possible", "Removed for comfort", "Touching the roof"],
+    ["When being overtaken, you should…", "*Keep your speed and position, and not speed up", "Speed up", "Move into the overtaking car’s path", "Brake hard"],
+    ["When is it allowed to use the horn?", "*Only to warn others of danger", "To greet friends", "When stuck in traffic", "At any time"],
+    ["What do hazard warning lights indicate?", "*That your vehicle is a temporary hazard, e.g. broken down", "That you are parking anywhere", "That you are turning", "That you are going fast"],
+    ["Which lane should slow vehicles normally use on a multi-lane UAE road?", "*The right-hand lanes", "The far-left lane", "The hard shoulder", "Any lane"]
+  ]);
+  const SIGNS = [["A red octagon", "Stop"], ["A downward-pointing triangle with a red border", "Give way"], ["A red circle with a white horizontal bar", "No entry"], ["A blue circle with a red border and one red diagonal line", "No parking"], ["A blue circle with a red border and a red X", "No stopping"], ["A red-bordered circle with a number inside", "Maximum speed limit"], ["A blue circle with a white number inside", "Minimum speed limit"], ["A white circle with a black diagonal band", "End of restrictions"], ["A red-bordered circle showing two cars side by side", "No overtaking"], ["A red-bordered circle with a crossed-out horn", "No use of horn"], ["A red-bordered circle with a crossed-out U-turn arrow", "No U-turn"], ["A blue circle with white arrows going round", "Roundabout (mandatory direction)"], ["A blue circle with a white arrow pointing down to the right", "Keep right"], ["A red warning triangle showing a camel", "Camels may cross the road"], ["A red warning triangle showing two children", "School or children crossing ahead"], ["A red warning triangle showing a walking person", "Pedestrian crossing ahead"], ["A red warning triangle showing a car with wavy tyre marks", "Slippery road"], ["A red warning triangle showing falling stones", "Falling rocks"], ["A red warning triangle showing a person digging", "Road works ahead"], ["A red warning triangle showing a traffic light", "Traffic signals ahead"], ["A red warning triangle showing arrows in a circle", "Roundabout ahead"], ["A red warning triangle showing an up arrow and a down arrow", "Two-way traffic ahead"], ["A red warning triangle with an exclamation mark", "Other danger ahead"], ["A red warning triangle showing a road getting narrower", "Road narrows ahead"], ["A red warning triangle showing a bump", "Speed hump or uneven road"]];
+  b.both(SIGNS, x => "What does this sign mean? " + x + ".", y => "Which sign means “" + y + "”?");
+  const ACTIONS = [["Your tyre bursts at speed", "Grip the wheel firmly and slow down gradually"], ["Your car aquaplanes", "Ease off the accelerator and keep the wheel straight"], ["Fog or sand cuts visibility", "Slow down, use dipped headlights and increase the gap"], ["The engine overheats", "Stop safely and let it cool before opening anything"], ["An ambulance with sirens is behind you", "Move aside safely and let it pass"], ["A school bus stops with its STOP sign out", "Stop and wait until the sign is folded"], ["A pedestrian is on a zebra crossing", "Stop and let them cross"], ["The traffic light turns amber as you approach", "Stop if you can do so safely"], ["You break down on a highway", "Use the hard shoulder, hazard lights and a warning triangle"], ["You are dazzled by oncoming headlights", "Slow down and look to the right edge of the road"], ["You want to change lanes", "Check mirrors and blind spot, then signal"], ["You are entering a roundabout", "Give way to traffic already on it"], ["You are parking downhill by a kerb", "Turn the front wheels towards the kerb"], ["You are being overtaken", "Hold your speed and keep to your lane"], ["You feel sleepy on a long drive", "Stop somewhere safe and rest"], ["Your brakes fail", "Pump the brake, shift down and use the handbrake gradually"]];
+  b.both(ACTIONS, x => "What should you do? " + x + ".", y => "When is this the right action? “" + y + "”.");
+  const LIGHTS = [["Steady red", "Stop behind the line"], ["Steady amber", "Stop unless it’s unsafe to do so"], ["Steady green", "Go if the junction is clear"], ["Flashing amber", "Proceed with caution"], ["Green arrow", "Go only in the arrow’s direction"]];
+  b.both(LIGHTS, x => "What does a " + x.toLowerCase() + " traffic light mean?", y => "Which traffic light means “" + y + "”?");
+  const MARKS = [["Broken white line", "May be crossed when safe"], ["Continuous white line", "Must not be crossed"], ["Double continuous white lines", "No crossing and no overtaking"], ["Yellow box junction", "Don’t enter unless your exit is clear"], ["Zebra stripes across the road", "Pedestrian crossing"], ["Diagonal hatched area", "Do not drive or stop in it"], ["White stop line at lights", "Where to stop when the light is red"], ["Yellow line at the road edge", "Marks the edge of the carriageway"]];
+  b.both(MARKS, x => "What does this road marking mean? " + x + ".", y => "Which road marking means “" + y + "”?");
+  const G = [{
+    "warning signs (red triangles)": ["Camels crossing", "Children crossing", "Slippery road", "Falling rocks", "Road works", "Roundabout ahead", "Traffic signals ahead", "Road narrows"],
+    "prohibition signs (red circles)": ["No entry", "No U-turn", "No overtaking", "No use of horn", "Maximum speed limit", "No left turn", "No parking", "No stopping"],
+    "mandatory signs (blue circles)": ["Keep right", "Keep left", "Turn left ahead", "Mandatory roundabout", "Minimum speed limit", "Straight ahead only"]
+  }, {
+    "checks to do before driving off": ["Adjust the seat", "Adjust the mirrors", "Fasten the seatbelt", "Check the fuel level", "Adjust the head restraint"],
+    "things to avoid while driving": ["Using a hand-held phone", "Tailgating", "Sudden swerving", "Driving when very tired", "Using the hard shoulder to overtake"]
+  }];
+  const STEPS = ["Pass the eye test", "Attend the theory lessons", "Pass the theory test", "Pass the parking test", "Pass the final road test", "Receive the licence"];
+  const gens = familyGroups(b, G);
+  gens.push(b.order(STEPS, "Which of these steps comes first when getting a Dubai licence?", "Which of these steps comes last when getting a Dubai licence?"));
+  gens.push(() => { const v = 40 + 10 * b.ri(9), t = [2, 3, 4][b.ri(3)], d = Math.round(v / 3.6 * t); return b.add("At " + v + " km/h, roughly how far does a car travel during a " + t + "-second gap?", [d + " m"], b.wrongNums(d, [v * t, Math.round(v / t), Math.round(d / 2)].filter(x => x !== d), [5, 10, 15]).map(x => x + " m")); });
+  b.fill(gens);
+  return b.items;
+}
+
+/* =====================================================================
+   DHA LICENSE (Dubai Health Authority licensing-exam style: clinical knowledge, safety and regulation)
+   ===================================================================== */
+function dhaLicense() {
+  const b = builder("dha-license", TARGET_NEW);
+  b.hw([
+    ["What does DHA stand for?", "*Dubai Health Authority", "Department of Health Affairs", "Dubai Hospital Association", "Drug and Health Administration"],
+    ["What is “Sheryan”?", "*DHA’s online system for licensing healthcare professionals", "A Dubai hospital", "A medical insurance plan", "An Abu Dhabi health record system"],
+    ["Which company carries out primary source verification of credentials for DHA applications?", "*The DataFlow Group", "Prometric", "The RTA", "Emirates NBD"],
+    ["DHA’s computer-based licensing exams are commonly delivered through…", "*Prometric test centres", "Dubai Police stations", "Hospital pharmacies", "Paper exams in schools"],
+    ["Which authority licenses healthcare professionals in the emirate of Abu Dhabi?", "*The Department of Health (DOH) Abu Dhabi", "DHA", "MOHAP", "The RTA"],
+    ["Which authority licenses healthcare professionals in the northern emirates such as Sharjah and Ajman?", "*MOHAP, the Ministry of Health and Prevention", "DHA", "DOH Abu Dhabi", "GDRFA"],
+    ["What is the PQR in UAE healthcare licensing?", "*The Unified Healthcare Professional Qualification Requirements", "A patient queue register", "A pharmacy quality report", "A prescription quota rule"],
+    ["Which document from previous regulators is normally needed for a DHA licence?", "*A Certificate of Good Standing", "A driving licence", "A bank statement", "A tenancy contract"],
+    ["What is NABIDH?", "*Dubai’s health information exchange", "A DHA hospital", "A drug brand", "An exam centre"],
+    ["What is Malaffi?", "*Abu Dhabi’s health information exchange", "A Dubai insurance law", "A nursing exam", "A vaccine"],
+    ["Which Dubai hospital is home to the emirate’s main trauma centre?", "*Rashid Hospital", "Latifa Hospital", "Hatta Hospital", "Dubai Hospital"],
+    ["Which DHA hospital focuses on women and children, and was formerly called Al Wasl Hospital?", "*Latifa Hospital", "Rashid Hospital", "Dubai Hospital", "Hatta Hospital"],
+    ["What must a healthcare professional usually have, besides a licence, to practise in Dubai?", "*Medical malpractice insurance", "A Golden Visa", "A car", "A private clinic"],
+    ["Health insurance for residents of Dubai is…", "*Mandatory", "Optional", "Only for Emiratis", "Only for children"],
+    ["Which federal law deals with medical liability in the UAE?", "*Federal Decree-Law No. 4 of 2016", "Federal Law No. 21 of 1995", "Federal Decree-Law No. 33 of 2021", "Federal Decree-Law No. 29 of 2021"],
+    ["What is the compression rate for adult CPR?", "*100–120 per minute", "60–80 per minute", "140–160 per minute", "30 per minute"],
+    ["How deep should chest compressions be for an adult?", "*At least 5 cm but not more than 6 cm", "1–2 cm", "8–10 cm", "As deep as possible"],
+    ["What is the compression-to-breath ratio for single-rescuer adult CPR?", "*30:2", "15:2", "5:1", "30:5"],
+    ["What ratio do two rescuers use for child or infant CPR?", "*15:2", "30:2", "5:1", "3:1"],
+    ["How deep should chest compressions be for an infant?", "*About 4 cm (1.5 inches)", "About 1 cm", "About 6 cm", "About 8 cm"],
+    ["How long should you take to check for a pulse during CPR?", "*No more than 10 seconds", "About 30 seconds", "A full minute", "Until you’re sure, however long"],
+    ["Which cardiac arrest rhythms are shockable?", "*Ventricular fibrillation", "*Pulseless ventricular tachycardia", "Asystole", "Pulseless electrical activity"],
+    ["What dose of adrenaline (epinephrine) is given IV in adult cardiac arrest?", "*1 mg every 3–5 minutes", "10 mg once", "0.1 mg every hour", "5 mg every minute"],
+    ["What is the first-line treatment for anaphylaxis?", "*Intramuscular adrenaline (epinephrine)", "Oral antihistamine only", "IV paracetamol", "Inhaled salbutamol only"],
+    ["Where is IM adrenaline best given in anaphylaxis?", "*The anterolateral thigh", "The buttock", "The forearm", "Under the tongue"],
+    ["What is the usual adult IM adrenaline dose for anaphylaxis (1 mg/mL)?", "*0.5 mg (0.5 mL)", "5 mg (5 mL)", "0.05 mg", "1 g"],
+    ["The total Glasgow Coma Scale score ranges from…", "*3 to 15", "0 to 10", "1 to 20", "0 to 15"],
+    ["A GCS of 8 or less usually means…", "*The airway may need protecting (consider intubation)", "The patient is fully alert", "The patient can be discharged", "Mild confusion only"],
+    ["The APGAR score is checked at…", "*1 and 5 minutes after birth", "1 hour and 1 day", "Only at discharge", "Before birth"],
+    ["How long should an alcohol hand rub take?", "*About 20–30 seconds", "3 seconds", "5 minutes", "2 minutes"],
+    ["How long should handwashing with soap and water take?", "*About 40–60 seconds", "5 seconds", "10 minutes", "It doesn’t matter"],
+    ["For C. difficile, hands should be cleaned with…", "*Soap and water, because alcohol doesn’t kill its spores", "Alcohol rub only", "Nothing special", "Antibiotic cream"],
+    ["After using a needle on a patient, you should…", "*Dispose of it straight into a sharps container without recapping", "Recap it with both hands", "Bend it before disposal", "Put it in the general bin"],
+    ["After a needlestick injury, the first step is to…", "*Encourage bleeding and wash the area with soap and water", "Suck the wound", "Scrub with bleach", "Ignore it if small"],
+    ["How many patient identifiers should be checked before giving medication?", "*At least two, such as name and date of birth", "One — the room number", "None if you know the patient", "Only the bed number"],
+    ["Which of these is NOT an acceptable patient identifier?", "*The room or bed number", "Full name", "Date of birth", "Medical record number"],
+    ["Which abbreviation is on the “do not use” list because it can be misread as 0 or 4?", "*“U” for units", "“mg”", "“mL”", "“kg”"],
+    ["Why should you never write “5.0 mg”?", "*The trailing zero can be misread as 50 mg", "It is too precise", "It is not metric", "It wastes ink"],
+    ["Why should you write “0.5 mg”, not “.5 mg”?", "*Without the leading zero it can be misread as 5 mg", "It looks neater", "It’s the same either way", "Pharmacists prefer it"],
+    ["What is the normal adult resting respiratory rate?", "*12–20 breaths per minute", "4–8 breaths per minute", "30–40 breaths per minute", "50 breaths per minute"],
+    ["Hypoglycaemia in adults is generally defined as blood glucose below…", "*4.0 mmol/L (about 70 mg/dL)", "7.0 mmol/L", "10 mmol/L", "1.0 mmol/L only"],
+    ["A conscious adult with hypoglycaemia should first be given…", "*15–20 g of fast-acting glucose", "Insulin", "A large fatty meal", "Nothing by mouth"],
+    ["Which electrolyte imbalance is most associated with peaked T waves on an ECG?", "*Hyperkalaemia", "Hypokalaemia", "Hyponatraemia", "Hypercalcaemia"],
+    ["A U wave on the ECG is classically associated with…", "*Hypokalaemia", "Hyperkalaemia", "Hypernatraemia", "Hypermagnesaemia"],
+    ["Which vaccine is given at birth in the UAE schedule along with hepatitis B?", "*BCG", "MMR", "Varicella", "HPV"],
+    ["What is the standard position for a patient in shock (hypotension) without contraindications?", "*Lying flat with legs raised", "Sitting upright", "Prone", "Standing"],
+    ["What is the recovery position used for?", "*An unconscious patient who is breathing", "A patient in cardiac arrest", "A fractured spine", "A conscious patient with chest pain"],
+    ["Informed consent must include…", "*The procedure, its risks, benefits and alternatives", "Only the cost", "Only the surgeon’s name", "Nothing if the patient trusts the doctor"],
+    ["Which law makes health insurance mandatory in Dubai?", "*Dubai Health Insurance Law No. 11 of 2013", "Federal Law No. 21 of 1995", "Dubai Law No. 1 of 2020", "Federal Decree-Law No. 14 of 2024"],
+    ["A medication error that reaches the patient should be…", "*Reported through the incident reporting system", "Hidden to avoid blame", "Reported only if harm happens", "Discussed only with family"],
+    ["SBAR is a tool for…", "*Structured communication: Situation, Background, Assessment, Recommendation", "Measuring blood pressure", "Sterilising instruments", "Billing patients"],
+    ["What does “NPO” mean on a patient’s chart?", "*Nothing by mouth", "No pain observed", "Next patient order", "Normal pulse only"],
+    ["What does “PRN” mean on a prescription?", "*As needed", "Twice daily", "Before meals", "At bedtime"],
+    ["What does “STAT” mean in an order?", "*Immediately", "Daily", "Weekly", "As tolerated"]
+  ]);
+  const ANTIDOTES = [["Paracetamol (acetaminophen) overdose", "N-acetylcysteine"], ["Opioid overdose", "Naloxone"], ["Benzodiazepine overdose", "Flumazenil"], ["Warfarin over-anticoagulation", "Vitamin K"], ["Heparin overdose", "Protamine sulfate"], ["Organophosphate poisoning", "Atropine (with pralidoxime)"], ["Digoxin toxicity", "Digoxin-specific antibody fragments"], ["Methanol or ethylene glycol poisoning", "Fomepizole"], ["Cyanide poisoning", "Hydroxocobalamin"], ["Iron overdose", "Deferoxamine"], ["Beta-blocker overdose", "Glucagon"], ["Isoniazid overdose", "Pyridoxine (vitamin B6)"], ["Magnesium sulfate toxicity", "Calcium gluconate"], ["Dabigatran reversal", "Idarucizumab"], ["Anticholinergic poisoning", "Physostigmine"], ["Methotrexate toxicity", "Folinic acid (leucovorin)"], ["Carbon monoxide poisoning", "High-flow (100%) oxygen"], ["Lead poisoning", "Chelation, e.g. succimer or EDTA"], ["Tricyclic antidepressant overdose", "Sodium bicarbonate"], ["Neuromuscular block by rocuronium", "Sugammadex"]];
+  b.both(ANTIDOTES, x => "What is the antidote or main treatment for " + x.charAt(0).toLowerCase() + x.slice(1) + "?", y => y + " is the antidote or treatment for…");
+  const DRUGS = [["Metformin", "Biguanide"], ["Gliclazide", "Sulfonylurea"], ["Sitagliptin", "DPP-4 inhibitor"], ["Empagliflozin", "SGLT2 inhibitor"], ["Liraglutide", "GLP-1 receptor agonist"], ["Atorvastatin", "Statin (HMG-CoA reductase inhibitor)"], ["Lisinopril", "ACE inhibitor"], ["Losartan", "Angiotensin II receptor blocker"], ["Amlodipine", "Calcium channel blocker"], ["Metoprolol", "Beta-blocker"], ["Furosemide", "Loop diuretic"], ["Hydrochlorothiazide", "Thiazide diuretic"], ["Spironolactone", "Aldosterone antagonist"], ["Omeprazole", "Proton pump inhibitor"], ["Famotidine", "H2 receptor antagonist"], ["Warfarin", "Vitamin K antagonist"], ["Apixaban", "Factor Xa inhibitor"], ["Clopidogrel", "P2Y12 inhibitor (antiplatelet)"], ["Enoxaparin", "Low-molecular-weight heparin"], ["Salbutamol", "Short-acting beta-2 agonist"], ["Tiotropium", "Long-acting muscarinic antagonist"], ["Montelukast", "Leukotriene receptor antagonist"], ["Sertraline", "SSRI antidepressant"], ["Amitriptyline", "Tricyclic antidepressant"], ["Haloperidol", "Typical antipsychotic"], ["Olanzapine", "Atypical antipsychotic"], ["Diazepam", "Benzodiazepine"], ["Morphine", "Opioid analgesic"], ["Ibuprofen", "NSAID"], ["Levothyroxine", "Thyroid hormone replacement"], ["Amoxicillin", "Penicillin antibiotic"], ["Ceftriaxone", "Third-generation cephalosporin"], ["Ciprofloxacin", "Fluoroquinolone"], ["Azithromycin", "Macrolide"], ["Doxycycline", "Tetracycline"], ["Gentamicin", "Aminoglycoside"], ["Vancomycin", "Glycopeptide antibiotic"], ["Metronidazole", "Nitroimidazole"], ["Fluconazole", "Azole antifungal"], ["Aciclovir", "Nucleoside analogue antiviral"], ["Ondansetron", "5-HT3 receptor antagonist"], ["Prednisolone", "Corticosteroid"], ["Allopurinol", "Xanthine oxidase inhibitor"], ["Digoxin", "Cardiac glycoside"], ["Amiodarone", "Class III antiarrhythmic"], ["Tamsulosin", "Alpha-1 blocker"], ["Finasteride", "5-alpha-reductase inhibitor"], ["Sildenafil", "PDE5 inhibitor"], ["Phenytoin", "Sodium-channel-blocking antiepileptic"], ["Lithium", "Mood stabiliser"]];
+  b.both(DRUGS, x => "Which drug class does " + x.toLowerCase() + " belong to?", y => "Which of these drugs belongs to this class: " + y + "?");
+  const SUFFIX = [["-olol", "Beta-blockers"], ["-pril", "ACE inhibitors"], ["-sartan", "Angiotensin receptor blockers"], ["-statin", "Cholesterol-lowering statins"], ["-prazole", "Proton pump inhibitors"], ["-tidine", "H2 receptor antagonists"], ["-dipine", "Dihydropyridine calcium channel blockers"], ["-cillin", "Penicillins"], ["-floxacin", "Fluoroquinolones"], ["-mycin", "Macrolides or aminoglycosides"], ["-cycline", "Tetracyclines"], ["-azole (e.g. fluconazole)", "Azole antifungals"], ["-vir", "Antivirals"], ["-gliflozin", "SGLT2 inhibitors"], ["-gliptin", "DPP-4 inhibitors"], ["-glutide", "GLP-1 receptor agonists"], ["-parin", "Heparins"], ["-xaban", "Factor Xa inhibitors"], ["-mab", "Monoclonal antibodies"], ["-tinib", "Tyrosine kinase inhibitors"], ["-terol", "Beta-2 agonists"], ["-tropium", "Inhaled anticholinergics"], ["-lukast", "Leukotriene receptor antagonists"], ["-setron", "5-HT3 antiemetics"], ["-triptan", "Migraine treatments (5-HT1 agonists)"], ["-azepam / -azolam", "Benzodiazepines"], ["-sone / -olone", "Corticosteroids"], ["-dronate", "Bisphosphonates"], ["-osin", "Alpha-1 blockers"]];
+  b.both(SUFFIX, x => "Drugs ending in “" + x + "” are usually…", y => "Which drug-name ending usually marks this group: " + y + "?");
+  const ADR = [["ACE inhibitors (e.g. lisinopril)", "Dry cough"], ["Amiodarone", "Thyroid problems and lung fibrosis"], ["Metformin", "Lactic acidosis (rare) and GI upset"], ["Statins", "Muscle pain (myopathy)"], ["Vancomycin given too fast", "Red man (flushing) syndrome"], ["Aminoglycosides", "Kidney damage and hearing loss"], ["Fluoroquinolones", "Tendon rupture"], ["Isoniazid", "Peripheral neuropathy"], ["Rifampicin", "Orange-red body fluids"], ["Ethambutol", "Optic neuritis (vision changes)"], ["Clozapine", "Agranulocytosis"], ["Phenytoin", "Gum overgrowth (gingival hyperplasia)"], ["Tetracyclines in children", "Tooth discolouration"], ["Digoxin toxicity", "Yellow-green vision and arrhythmias"], ["Nitrates", "Headache"], ["Amlodipine", "Ankle swelling"], ["Spironolactone", "High potassium and gynaecomastia"], ["Lithium", "Tremor and hypothyroidism"], ["Long-term corticosteroids", "High blood sugar and osteoporosis"], ["Warfarin", "Bleeding"], ["Opioids", "Constipation and breathing depression"], ["Loop diuretics", "Low potassium"], ["Chloramphenicol in newborns", "Grey baby syndrome"], ["Methotrexate", "Bone marrow suppression"]];
+  b.both(ADR, x => "Which side effect is classically linked to: " + x + "?", y => "Which drug is classically linked to this side effect: " + y + "?");
+  const NORMAL = [["Serum sodium", "135–145 mmol/L"], ["Serum potassium", "3.5–5.0 mmol/L"], ["Fasting plasma glucose", "3.9–5.5 mmol/L (70–99 mg/dL)"], ["Platelet count", "150–400 × 10⁹/L"], ["White cell count", "4–11 × 10⁹/L"], ["Arterial blood pH", "7.35–7.45"], ["Arterial PaCO₂", "35–45 mmHg"], ["Serum bicarbonate", "22–26 mmol/L"], ["Oxygen saturation (healthy adult)", "95–100%"], ["Resting adult heart rate", "60–100 beats per minute"], ["Adult respiratory rate", "12–20 breaths per minute"], ["Normal HbA1c", "Below 5.7% (39 mmol/mol)"], ["Haemoglobin (adult man)", "13–17 g/dL"], ["Haemoglobin (adult woman)", "12–15.5 g/dL"], ["Corrected serum calcium", "2.2–2.6 mmol/L"], ["The INR (not on anticoagulants)", "About 0.8–1.2"], ["Target INR on warfarin for atrial fibrillation", "2.0–3.0"], ["Body temperature", "36.5–37.5 °C"], ["Serum magnesium", "0.7–1.0 mmol/L"], ["Serum chloride", "98–106 mmol/L"]];
+  b.both(NORMAL, x => "What is the normal adult range for " + x.charAt(0).toLowerCase() + x.slice(1) + "?", y => "Which value normally falls in the range " + y + "?");
+  const ABBR = [["BID", "Twice a day"], ["TID", "Three times a day"], ["QID", "Four times a day"], ["PRN", "As needed"], ["STAT", "Immediately"], ["PO", "By mouth"], ["NPO", "Nothing by mouth"], ["IM", "Intramuscular"], ["IV", "Intravenous"], ["SC", "Subcutaneous"], ["SL", "Under the tongue"], ["PR", "Rectally"], ["AC", "Before meals"], ["PC", "After meals"], ["HS", "At bedtime"], ["DNR", "Do not resuscitate"], ["NKDA", "No known drug allergies"], ["BP", "Blood pressure"], ["GCS", "Glasgow Coma Scale"], ["ECG", "Electrocardiogram"]];
+  b.both(ABBR, x => "What does “" + x + "” mean in medical orders?", y => "Which abbreviation means “" + y + "”?");
+  const GCS = [["Eyes open spontaneously", "E4"], ["Eyes open to voice", "E3"], ["Eyes open to pain", "E2"], ["No eye opening", "E1"], ["Oriented speech", "V5"], ["Confused speech", "V4"], ["Inappropriate words", "V3"], ["Incomprehensible sounds", "V2"], ["No verbal response", "V1"], ["Obeys commands", "M6"], ["Localises to pain", "M5"], ["Withdraws from pain", "M4"], ["Abnormal flexion to pain", "M3"], ["Extension to pain", "M2"], ["No motor response", "M1"]];
+  b.both(GCS, x => "On the Glasgow Coma Scale, how is this scored? " + x + ".", y => "On the Glasgow Coma Scale, which response scores " + y + "?");
+  const G = [{
+    "infections needing airborne precautions": ["Pulmonary tuberculosis", "Measles", "Laryngeal tuberculosis"],
+    "infections needing droplet precautions": ["Influenza", "Pertussis (whooping cough)", "Meningococcal meningitis", "Mumps", "Rubella"],
+    "infections needing contact precautions": ["MRSA", "C. difficile", "Scabies", "VRE", "Rotavirus"]
+  }, {
+    "antibiotics": ["Amoxicillin", "Ceftriaxone", "Ciprofloxacin", "Azithromycin", "Doxycycline", "Gentamicin", "Vancomycin"],
+    "antivirals": ["Aciclovir", "Oseltamivir", "Tenofovir", "Remdesivir"],
+    "antifungals": ["Fluconazole", "Nystatin", "Amphotericin B", "Terbinafine"]
+  }, {
+    "drugs that lower blood pressure": ["Lisinopril", "Losartan", "Amlodipine", "Bisoprolol", "Hydrochlorothiazide"],
+    "drugs that lower blood glucose": ["Metformin", "Gliclazide", "Insulin glargine", "Empagliflozin", "Sitagliptin"],
+    "drugs that prevent blood clots": ["Warfarin", "Apixaban", "Rivaroxaban", "Enoxaparin", "Clopidogrel"]
+  }, {
+    "parts of the APGAR score": ["Appearance (skin colour)", "Pulse", "Grimace (reflex irritability)", "Activity (muscle tone)", "Respiration"],
+    "parts of the Glasgow Coma Scale": ["Eye opening", "Verbal response", "Motor response"]
+  }, {
+    "“rights” of medication administration": ["Right patient", "Right drug", "Right dose", "Right route", "Right time", "Right documentation"],
+    "“do not use” abbreviations": ["U (for units)", "IU", "QD", "QOD", "Trailing zero (1.0 mg)", "Missing leading zero (.5 mg)"]
+  }];
+  const gens = familyGroups(b, G).concat(decoyGroups(b, { "WHO “5 moments” for hand hygiene": ["Before touching a patient", "Before a clean or aseptic procedure", "After body-fluid exposure risk", "After touching a patient", "After touching a patient’s surroundings"] }, ["Before answering the phone", "After reading a chart at the nurses’ station", "Before a coffee break", "After a staff meeting"]));
+  gens.push(
+    () => { const kg = 5 + b.ri(76), mgkg = [1, 2, 5, 10, 15, 20][b.ri(6)], d = kg * mgkg; return b.add("A patient weighs " + kg + " kg. The order is " + mgkg + " mg/kg. What dose should be given?", [fmtNum(d) + " mg"], b.wrongNums(d, [kg + mgkg, kg * mgkg * 2, Math.round(kg / mgkg)].filter(x => x > 0 && x !== d), [mgkg, 10, 2 * mgkg]).map(x => fmtNum(x) + " mg")); },
+    () => { const strength = [5, 10, 20, 25, 50, 100, 250, 500][b.ri(8)], n = [0.5, 1, 1.5, 2, 3, 4][b.ri(6)], dose = strength * n; if (!Number.isInteger(dose)) return false; return b.add("Ordered: " + dose + " mg. Available: " + strength + " mg tablets. How many tablets should be given?", [n + (n === 1 ? " tablet" : " tablets")], uniq([n * 2, n / 2, n + 1, n + 0.5, n - 0.5].filter(x => x > 0 && x !== n)).slice(0, 3).map(x => x + (x === 1 ? " tablet" : " tablets"))); },
+    () => { const conc = [10, 20, 25, 40, 50, 100][b.ri(6)], ml = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5][b.ri(8)], dose = conc * ml; if (!Number.isInteger(dose)) return false; return b.add("Ordered: " + dose + " mg. Available: " + conc + " mg/mL. How many mL should be drawn up?", [ml + " mL"], uniq([ml * 2, ml / 2, ml + 1, ml + 0.5, conc / dose * 10].map(x => +x.toFixed(2)).filter(x => x > 0 && x !== ml)).slice(0, 3).map(x => x + " mL")); },
+    () => { const vol = [250, 500, 1000, 1500, 2000][b.ri(5)], h = [2, 4, 5, 6, 8, 10, 12, 24][b.ri(8)], rate = vol / h; if (!Number.isInteger(rate)) return false; return b.add("Infuse " + fmtNum(vol) + " mL over " + h + " hours with a pump. What rate should be set?", [rate + " mL/h"], b.wrongNums(rate, [Math.round(vol / (h * 60)), vol * h, Math.round(rate * 1.5)].filter(x => x > 0 && x !== rate), [5, 10, 25]).map(x => x + " mL/h")); },
+    () => { const vol = [100, 250, 500, 1000][b.ri(4)], mins = [30, 60, 120, 240, 480][b.ri(5)], df = [10, 15, 20, 60][b.ri(4)], gtt = vol * df / mins; if (!Number.isInteger(gtt)) return false; return b.add("Give " + vol + " mL over " + mins + " minutes with a giving set of " + df + " drops/mL. How many drops per minute?", [gtt + " drops/min"], b.wrongNums(gtt, [Math.round(vol / mins), Math.round(vol * df / 60)].filter(x => x > 0 && x !== gtt), [2, 5, 10]).map(x => x + " drops/min")); },
+    () => { const s = 90 + 2 * b.ri(46), d = 50 + b.ri(41), map = (s + 2 * d) / 3; if (!Number.isInteger(map)) return false; return b.add("Blood pressure is " + s + "/" + d + " mmHg. What is the mean arterial pressure (MAP ≈ (SBP + 2 × DBP) ÷ 3)?", [map + " mmHg"], b.wrongNums(map, [Math.round((s + d) / 2), s - d, Math.round((2 * s + d) / 3)].filter(x => x !== map), [3, 5, 8]).map(x => x + " mmHg")); },
+    () => { const hcm = [150, 160, 170, 180, 190, 200][b.ri(6)], hm = hcm / 100, bmi = 18 + b.ri(20), kg = Math.round(bmi * hm * hm); const v = kg / (hm * hm), ans = v.toFixed(1); const w = uniq([(v + 2).toFixed(1), (v - 2).toFixed(1), (kg / hm).toFixed(1), (v + 4).toFixed(1)]).filter(x => x !== ans); return b.add("A patient weighs " + kg + " kg and is " + hm.toFixed(2) + " m tall. What is their BMI (kg/m²)?", [ans], w.slice(0, 3)); },
+    () => { const mg = [0.05, 0.1, 0.125, 0.25, 0.5, 1, 1.5, 2.5][b.ri(8)], mcg = mg * 1000; return b.add("How many micrograms are in " + mg + " mg?", [fmtNum(mcg) + " mcg"], uniq([mcg * 10, mcg / 10, mg * 100, mcg * 100].map(x => +x.toFixed(3)).filter(x => x !== mcg)).slice(0, 3).map(x => fmtNum(x) + " mcg")); },
+    () => { const e = 1 + b.ri(4), v = 1 + b.ri(5), m = 1 + b.ri(6), t = e + v + m, w = [t - 2, t - 1, t + 1, t + 2, t + 3, t - 3].filter(x => x >= 3 && x <= 15); return w.length >= 3 && b.add("A patient scores E" + e + " V" + v + " M" + m + ". What is the total Glasgow Coma Scale score?", [String(t)], b.sample(w, 3).map(String)); }
+  );
+  b.fill(gens);
+  return b.items;
+}
+
 /* ---------- categories (order = order on the setup screen) ---------- */
 const CATS = [
   { id: "science", name: "Science", color: "#34c759", build: science, icon: '<path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4A1.5 1.5 0 0 0 19 19l-5-10V3"/><path d="M7.5 15h9"/>' },
@@ -827,7 +1502,14 @@ const CATS = [
   { id: "neuroscience", name: "Neuroscience", color: "#ff9500", build: neuroscience, icon: '<circle cx="12" cy="11" r="3"/><path d="M12 8V3M14.6 12.5l4.9 2.8M9.4 12.5l-4.9 2.8M12 14v7M12 3l-2.5-1M12 3l2.5-1M19.5 15.3l.5 2.6M4.5 15.3l-.5 2.6"/>' },
   { id: "sports", name: "Sports", color: "#30b0c7", build: sports, icon: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 2.6 3 14.4 0 17M12 3.5c-3 2.6-3 14.4 0 17"/>' },
   { id: "history", name: "History", color: "#a2845e", build: history, icon: '<path d="M3.5 20.5h17M5 10h14M12 3.5l8 5H4zM7 10v8M12 10v8M17 10v8"/>' },
-  { id: "arts", name: "Arts", color: "#ffcc00", build: arts, icon: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-1 2-2s-1-1.4-1-2.4 1-1.6 2-1.6h1.8a3.7 3.7 0 0 0 3.7-3.7C20.5 6.6 16.7 3.5 12 3.5z"/><circle cx="7.8" cy="11" r="1.1"/><circle cx="10.5" cy="7.3" r="1.1"/><circle cx="15" cy="7.6" r="1.1"/>' }
+  { id: "arts", name: "Arts", color: "#ffcc00", build: arts, icon: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-1 2-2s-1-1.4-1-2.4 1-1.6 2-1.6h1.8a3.7 3.7 0 0 0 3.7-3.7C20.5 6.6 16.7 3.5 12 3.5z"/><circle cx="7.8" cy="11" r="1.1"/><circle cx="10.5" cy="7.3" r="1.1"/><circle cx="15" cy="7.6" r="1.1"/>' },
+  { id: "engineering", name: "Engineering", color: "#64d2ff", build: engineering, icon: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>' },
+  { id: "uae-culture", name: "UAE Culture", color: "#d4a373", build: uaeCulture, icon: '<path d="M12 2.5v3M10 21.5V9.5l2-4 2 4v12M7 21.5v-7l3-1.5M17 21.5v-7l-3-1.5M5 21.5h14"/>' },
+  { id: "uae-immigration", name: "UAE Immigration Law", color: "#66d4cf", build: uaeImmigration, icon: '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10.5" r="3"/><path d="M9 16.5h6"/>' },
+  { id: "uae-hr", name: "UAE HR Policies", color: "#bf5af2", build: uaeHR, icon: '<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/>' },
+  { id: "uae-road", name: "UAE Road Laws", color: "#f5a623", build: uaeRoad, icon: '<rect x="8" y="2.5" width="8" height="15" rx="3"/><circle cx="12" cy="6.5" r="1.3"/><circle cx="12" cy="10" r="1.3"/><circle cx="12" cy="13.5" r="1.3"/><path d="M12 17.5v4"/>' },
+  { id: "rta-license", name: "RTA Driving License", color: "#00a86b", build: rtaLicense, icon: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M3.8 10.5h6.3M13.9 10.5h6.3M12 14v6.5"/>' },
+  { id: "dha-license", name: "DHA License", color: "#ff6482", build: dhaLicense, icon: '<path d="M6 3.5v5a4 4 0 0 0 8 0v-5"/><path d="M10 12.5v2a4.5 4.5 0 0 0 9 0v-2"/><circle cx="19" cy="10.5" r="2"/>' }
 ];
 
 let cache = null;

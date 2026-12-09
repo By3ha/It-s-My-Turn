@@ -1,11 +1,11 @@
-# Here I am — setup
+# It’s My Turn — setup
 
 The game works straight away for **guests**. To switch on **email & password** and **Google (Gmail)** sign-in, connect it to a free Firebase project (about 10 minutes). Then put it online so anyone can open it and install it like an app.
 
 ## 1. Create a Firebase project
 
 1. Go to <https://console.firebase.google.com> and sign in with your Google account.
-2. Click **Create a project**, give it a name (for example `here-i-am`), and finish the steps. Google Analytics is optional; you can switch it off.
+2. Click **Create a project**, give it a name (for example `its-my-turn`), and finish the steps. Google Analytics is optional; you can switch it off.
 
 The free **Spark** plan is enough.
 
@@ -89,4 +89,4 @@ Then open <http://localhost:8000>. Email, Google and guest sign-in all work on `
 - **What’s saved where:** accounts live in Firebase. Each account’s teams, colours, topics and question history are saved in the browser it plays on (they don’t follow the account to another device).
 - **Guests:** with Firebase connected, guests get a temporary Firebase account on that device. Without it (or offline), they get a device-only guest profile.
 - **Forgot password:** the “Forgot password?” link sends a reset email from Firebase. You can change that email’s wording under *Authentication → Templates*.
-- **Publishing an update:** change `VERSION` in `sw.js` (for example `here-i-am-v2`) so installed copies pick up the new files.
+- **Publishing an update:** change `VERSION` in `sw.js` (for example `its-my-turn-v3`) so installed copies pick up the new files.
