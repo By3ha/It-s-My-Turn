@@ -1,10 +1,11 @@
-/* Here I am — offline support.
+/* It’s My Turn — offline support.
    Network first, so updates (including a newly filled-in firebase-config.js) show up straight away;
    the saved copy is used only when there is no connection. Bump VERSION when you publish changes. */
-const VERSION = "here-i-am-v1";
+const VERSION = "its-my-turn-v2";
 const SHELL = [
   "./", "./index.html", "./style.css", "./script.js", "./questions.js", "./auth.js", "./firebase-config.js",
-  "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"
+  "./manifest.webmanifest", "./icons/logo.png", "./icons/favicon-64.png", "./icons/icon-192.png", "./icons/icon-512.png",
+  "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png"
 ];
 
 self.addEventListener("install", e => {

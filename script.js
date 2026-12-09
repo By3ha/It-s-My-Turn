@@ -60,6 +60,7 @@ const CAT = {}; CATS.forEach(c => { CAT[c.id] = c; });
 const BANK = window.HereImBank.build();
 const COUNT = {}; BANK.forEach(q => { COUNT[q.cat] = (COUNT[q.cat] || 0) + 1; });
 els.bankTotal.textContent = fmt(BANK.length);
+{ const tt = document.getElementById("topic-total"); if (tt) tt.textContent = CATS.length; }
 
 /* ---------- sound effects (synthesized, no files) ---------- */
 let actx = null, master = null, muted = false, unlocked = false;

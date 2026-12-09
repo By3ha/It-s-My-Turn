@@ -10,10 +10,11 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Here I am">
-  <meta name="description" content="A team trivia game show: 30,030 questions across 11 topics, 2 to 6 teams.">
-  <title>Here I am</title>
+  <meta name="apple-mobile-web-app-title" content="It’s My Turn">
+  <meta name="description" content="A team trivia game show: 50,050 questions across 18 topics, 2 to 6 teams.">
+  <title>It’s My Turn</title>
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,10 +29,8 @@
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand">
-      <span class="logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4" fill="currentColor" stroke="none"/></svg>
-      </span>
-      <span class="brand-name">Here I am</span>
+      <span class="logo" aria-hidden="true"><img src="icons/logo.png" alt=""></span>
+      <span class="brand-name">It’s My Turn</span>
     </div>
     <div class="tools">
       <button class="icon-btn" id="mute-btn" type="button" aria-pressed="false" aria-label="Sound on">
@@ -124,12 +123,10 @@
 <div class="overlay setup" id="setup" hidden>
   <form class="setup-page" id="setup-form" novalidate>
     <div class="setup-hero">
-      <span class="logo big" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4" fill="currentColor" stroke="none"/></svg>
-      </span>
-      <h2>Here I am</h2>
+      <span class="logo big" aria-hidden="true"><img src="icons/logo.png" alt=""></span>
+      <h2>It’s My Turn</h2>
       <p class="sub">40 seconds a question. Each team picks its own name, colour and topics, and the first team to play 15 questions ends the game.</p>
-      <div class="stats"><span><b id="bank-total">30,030</b> questions</span><span><b>11</b> topics</span><span><b>40s</b> per question</span></div>
+      <div class="stats"><span><b id="bank-total">50,050</b> questions</span><span><b id="topic-total">18</b> topics</span><span><b>40s</b> per question</span></div>
     </div>
 
     <div class="count-row">
@@ -172,10 +169,8 @@
 <!-- sign in: email & password, Google, or guest -->
 <div class="overlay auth" id="auth" hidden>
   <div class="auth-card">
-    <span class="logo big" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4" fill="currentColor" stroke="none"/></svg>
-    </span>
-    <h2>Here I am</h2>
+    <span class="logo big" aria-hidden="true"><img src="icons/logo.png" alt=""></span>
+    <h2>It’s My Turn</h2>
     <p class="sub" id="auth-sub">Sign in with your account, create one, or jump in as a guest.</p>
 
     <div class="tabs" role="tablist">
@@ -206,7 +201,7 @@
 
 <!-- shown while the saved sign-in is checked -->
 <div class="overlay splash" id="splash">
-  <div class="splash-inner"><span class="logo big" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4" fill="currentColor" stroke="none"/></svg></span><span class="spinner" aria-label="Loading"></span></div>
+  <div class="splash-inner"><span class="logo big" aria-hidden="true"><img src="icons/logo.png" alt=""></span><span class="spinner" aria-label="Loading"></span></div>
 </div>
 
 <script src="firebase-config.js"></script>
