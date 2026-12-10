@@ -1,0 +1,78 @@
+<p align="center">
+  <img src="icons/logo.png" alt="It’s My Turn logo" width="160">
+</p>
+
+<h1 align="center">It’s My Turn</h1>
+
+<p align="center"><b>Pass the turn, beat the clock, win the crowd.</b><br>
+A team trivia game show: 50,050 questions, 18 topics, 2 to 6 teams.</p>
+
+---
+
+## What it is
+
+**It’s My Turn** is a fast, fun team trivia game for friends, families, classrooms and workplaces. It runs in any web browser and can be installed on a phone or computer like an app.
+
+- **2 to 6 teams.** Each team picks its own name, colour and topics.
+- **40 seconds a question.** A friendly host reacts to every answer.
+- **First team to play 15 questions ends the game.** The highest score wins.
+- **Fresh questions.** Questions already seen on a device are held back until a team’s topics have all been played.
+- **Sign in or jump in.** Play as a guest straight away, or sign in with email or Google.
+- **Works offline.** Once opened online, guests can keep playing without a connection.
+
+## Topics
+
+| General knowledge | Professional and UAE life |
+|---|---|
+| Science | Engineering |
+| Tech | UAE Culture |
+| AI | UAE Immigration Law |
+| Math | UAE HR Policies |
+| Space | UAE Road Laws |
+| Psychology | RTA Driving License |
+| Medicine | DHA License |
+| Neuroscience | |
+| Sports | |
+| History | |
+| Arts | |
+
+The 11 general-knowledge topics have 2,730 questions each; the 7 professional and UAE topics have 2,860 each.
+
+> **Note:** questions on UAE laws, fines, visas and DHA licensing are for practice and fun only. Rules and fine amounts change, so always check official sources (RTA, MOHRE, ICP, DHA) before relying on them.
+
+## Play it on your computer
+
+No build step and no installs: it’s plain HTML, CSS and JavaScript.
+
+- **Quickest:** open `index.html` in a browser. Guests can play right away.
+- **Full version** (Google sign-in, install as an app, offline play) needs a web address. To try that locally, run this inside the project folder:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000>.
+
+## Sign-in and hosting
+
+Email and Google sign-in use a free Firebase project, and the game can be hosted on Netlify or Firebase Hosting. Step-by-step instructions are in **[SETUP.md](SETUP.md)**.
+
+## Project files
+
+| File | What it does |
+|---|---|
+| `index.html` | The page: game screen, setup, sign-in and results |
+| `style.css` | Look and layout (dark theme, phones to desktops) |
+| `script.js` | Game logic: teams, turns, timer, scoring, sounds |
+| `questions.js` | The question bank, generated the same way on every device |
+| `auth.js` | Email, Google and guest sign-in through Firebase |
+| `firebase-config.js` | Your Firebase keys (empty until you add them) |
+| `sw.js` | Offline support |
+| `manifest.webmanifest` | App name and icons for “install as an app” |
+| `icons/` | Logo and app icons |
+
+### How the questions are made
+
+`questions.js` builds the whole bank when the page loads, from hand-written questions, fact tables asked in both directions, “which pair is correctly matched?” questions, and generators for maths and calculations. A seeded random generator makes the bank identical on every device, so each question keeps the same ID.
+
+To add questions to a topic, edit that topic’s function in `questions.js`. When you publish changes, bump `VERSION` in `sw.js` so installed copies pick them up.
