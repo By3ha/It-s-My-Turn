@@ -1,48 +1,51 @@
 /* It’s My Turn — accounts
-   Email & password, Google and guest sign-in through Firebase Authentication.
-   If firebase-config.js has no keys (or Firebase can't load, e.g. offline), guests can still play: their account lives only on this device. */
+   Email & password, Google, Apple (iPhone/iPad app) and guest sign-in through Firebase Authentication.
+   The Firebase JS SDK (modular build, v10.12.2) ships with the app in vendor/firebase/, so nothing is loaded from a CDN.
+   In the App Store build (Capacitor), Google and Apple use the native sign-in sheets and hand their
+   tokens to the Firebase JS SDK, so the rest of the app works the same as on the web.
+   If firebase-config.js has no keys (or Firebase can't start), guests can still play: their account lives only on this device. */
 (() => {
 "use strict";
-const FB_VERSION = "10.12.2";
 const cfg = window.HERE_I_AM_FIREBASE;
 const configured = !!(cfg && cfg.apiKey && cfg.authDomain);
 const LOCAL_KEY = "hereiam.localGuest";
+const cap = window.Capacitor;
+const native = !!(cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform());
+// calls the native FirebaseAuthentication plugin through the Capacitor bridge (no bundler needed)
+function plugin(method, options) { return cap.nativePromise("FirebaseAuthentication", method, options || {}); }
 
-let auth = null, current = null, settled = false;
+let fb = null, auth = null, current = null, settled = false;
 const listeners = [];
-function emit(user) { current = user; settled = true; listeners.forEach(fn => fn(user)); }
+function emit(user, err) { current = user; settled = true; listeners.forEach(fn => fn(user, err)); }
 
-function loadScript(src) {
-  return new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = src; s.onload = resolve; s.onerror = () => reject(new Error("Could not load " + src));
-    document.head.appendChild(s);
-  });
-}
 function readLocal() { try { return JSON.parse(localStorage.getItem(LOCAL_KEY)); } catch (e) { return null; } }
 function writeLocal(u) { try { if (u) localStorage.setItem(LOCAL_KEY, JSON.stringify(u)); else localStorage.removeItem(LOCAL_KEY); } catch (e) {} }
 
 function fromFirebase(u) {
-  const google = (u.providerData || []).some(p => p && p.providerId === "google.com");
+  const has = id => (u.providerData || []).some(p => p && p.providerId === id);
   return {
     uid: u.uid,
     email: u.email || "",
     name: u.displayName || (u.email ? u.email.split("@")[0] : "Guest"),
     photo: u.photoURL || "",
     guest: u.isAnonymous,
-    provider: u.isAnonymous ? "guest" : google ? "google" : "email"
+    provider: u.isAnonymous ? "guest" : has("apple.com") ? "apple" : has("google.com") ? "google" : "email"
   };
 }
 
 const ready = (configured
-  ? loadScript(`https://www.gstatic.com/firebasejs/${FB_VERSION}/firebase-app-compat.js`)
-      .then(() => loadScript(`https://www.gstatic.com/firebasejs/${FB_VERSION}/firebase-auth-compat.js`))
-      .then(() => {
-        firebase.initializeApp(cfg);
-        auth = firebase.auth();
+  ? Promise.all([import("./vendor/firebase/firebase-app.js"), import("./vendor/firebase/firebase-auth.js")])
+      .then(([appSdk, authSdk]) => {
+        fb = authSdk;
+        const app = appSdk.initializeApp(cfg);
+        // In the iPhone/iPad app there is no web pop-up/redirect sign-in (the native sheets do that), and
+        // leaving the resolver out keeps the SDK from waiting on a Google iframe that never loads there.
+        auth = fb.initializeAuth(app, native
+          ? { persistence: [fb.indexedDBLocalPersistence, fb.browserLocalPersistence] }
+          : { persistence: [fb.indexedDBLocalPersistence, fb.browserLocalPersistence], popupRedirectResolver: fb.browserPopupRedirectResolver });
         // finishes a Google sign-in that had to use a full-page redirect (iPhone home-screen apps, blocked pop-ups)
-        auth.getRedirectResult().catch(err => { window.HereAuth.lastError = err; listeners.forEach(fn => fn(current, err)); });
-        auth.onAuthStateChanged(u => emit(u ? fromFirebase(u) : readLocal()));
+        if (!native) fb.getRedirectResult(auth).catch(err => { window.HereAuth.lastError = err; listeners.forEach(fn => fn(current, err)); });
+        fb.onAuthStateChanged(auth, u => emit(u ? fromFirebase(u) : readLocal()));
         return true;
       })
   : Promise.resolve(false)
@@ -68,53 +71,132 @@ const MESSAGES = {
   "auth/network-request-failed": "No internet connection. Check it and try again, or play as a guest.",
   "auth/popup-closed-by-user": "",
   "auth/cancelled-popup-request": "",
+  "SIGN_IN_CANCELED": "",
+  "auth/account-exists-with-different-credential": "This email already has an account that uses a different sign-in method. Sign in that way instead.",
+  "auth/requires-recent-login": "For your security, sign out and sign in again, then delete the account.",
   "auth/unauthorized-domain": "This web address isn’t on the Firebase project’s list of authorized domains yet (SETUP.md, step 5).",
   "auth/operation-not-allowed": "This sign-in method is switched off in the Firebase project (SETUP.md, step 2).",
   "auth/admin-restricted-operation": "This sign-in method is switched off in the Firebase project (SETUP.md, step 2).",
   "app/not-configured": "Email and Google sign-in aren’t set up yet — add the Firebase keys to firebase-config.js (see SETUP.md). You can play as a guest meanwhile."
 };
 
+function canceled(e) { return !!e && (e.code === "SIGN_IN_CANCELED" || /cancel/i.test(e.message || "")); }
+function noToken(what) { return Object.assign(new Error(what + " sign-in returned no token"), { code: "auth/internal-error" }); }
+async function googleCredential() {
+  const r = await plugin("signInWithGoogle");
+  const c = r && r.credential;
+  if (!c || !c.idToken) throw noToken("Google");
+  return fb.GoogleAuthProvider.credential(c.idToken, c.accessToken || null);
+}
+async function appleCredential() {
+  const r = await plugin("signInWithApple", { scopes: ["email", "name"] });
+  const c = r && r.credential;
+  if (!c || !c.idToken) throw noToken("Apple");
+  const p = r.additionalUserInfo && r.additionalUserInfo.profile || {};
+  return {
+    cred: new fb.OAuthProvider("apple.com").credential({ idToken: c.idToken, rawNonce: c.nonce }),
+    name: [p.firstName, p.lastName].filter(Boolean).join(" ") || (r.user && r.user.displayName) || "",
+    code: c.authorizationCode || ""
+  };
+}
+async function quietly(p) { try { await p; } catch (e) {} }
+
 window.HereAuth = {
   configured,
+  native,
+  // Sign in with Apple is offered in the iPhone/iPad app (App Store rule 4.8, because Google sign-in is offered)
+  appleAvailable: native && configured,
   ready,
   lastError: null,
   get user() { return current; },
   // fn(user, error?) runs now (once the first state is known) and on every change
   onChange(fn) { listeners.push(fn); if (settled) fn(current); },
-  async signIn(email, password) { await need(); await auth.signInWithEmailAndPassword(email, password); },
+  async signIn(email, password) { await need(); await fb.signInWithEmailAndPassword(auth, email, password); },
   async signUp(name, email, password) {
     await need();
-    const cred = await auth.createUserWithEmailAndPassword(email, password);
-    if (name) { await cred.user.updateProfile({ displayName: name }); emit(fromFirebase(auth.currentUser)); }
+    const cred = await fb.createUserWithEmailAndPassword(auth, email, password);
+    if (name) { await fb.updateProfile(cred.user, { displayName: name }); emit(fromFirebase(auth.currentUser)); }
   },
   async google() {
     await need();
-    const provider = new firebase.auth.GoogleAuthProvider();
+    if (native) {
+      let cred;
+      try { cred = await googleCredential(); } catch (e) { if (canceled(e)) return; throw e; }
+      await fb.signInWithCredential(auth, cred);
+      return;
+    }
+    const provider = new fb.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
-    try { await auth.signInWithPopup(provider); }
+    try { await fb.signInWithPopup(auth, provider); }
     catch (e) {
-      if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment", "auth/web-storage-unsupported"].includes(e.code)) await auth.signInWithRedirect(provider);
+      if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment", "auth/web-storage-unsupported"].includes(e.code)) await fb.signInWithRedirect(auth, provider);
       else throw e;
     }
+  },
+  async apple() {
+    await need();
+    if (!native) throw Object.assign(new Error("Apple sign-in is only in the app"), { code: "auth/operation-not-supported-in-this-environment" });
+    let a;
+    try { a = await appleCredential(); } catch (e) { if (canceled(e)) return; throw e; }
+    const res = await fb.signInWithCredential(auth, a.cred);
+    // Apple shares the person's name only the first time; keep it
+    if (a.name && res.user && !res.user.displayName) { await quietly(fb.updateProfile(res.user, { displayName: a.name })); emit(fromFirebase(auth.currentUser)); }
   },
   async guest() {
     await ready;
     if (auth && navigator.onLine !== false) {
-      try { await auth.signInAnonymously(); return; }
+      try { await fb.signInAnonymously(auth); return; }
       catch (e) { if (!["auth/operation-not-allowed", "auth/admin-restricted-operation", "auth/network-request-failed"].includes(e.code)) throw e; }
     }
     // device-only guest (no Firebase, offline, or guest sign-in switched off)
     const u = { uid: "local-" + Math.random().toString(36).slice(2, 10), email: "", name: "Guest", photo: "", guest: true, provider: "guest" };
     writeLocal(u); emit(u);
   },
-  async resetPassword(email) { await need(); await auth.sendPasswordResetEmail(email); },
+  async resetPassword(email) { await need(); await fb.sendPasswordResetEmail(auth, email); },
   async signOut() {
     writeLocal(null);
-    if (auth && auth.currentUser) await auth.signOut(); else emit(null);
+    if (native && configured) quietly(plugin("signOut")); // forget the Google account picked in the native sheet
+    if (auth && auth.currentUser) await fb.signOut(auth); else emit(null);
+  },
+  // Deletes the signed-in account for good (App Store rule 5.1.1(v)). Device-only guests are simply forgotten.
+  // Resolves false if the person cancelled the confirmation sign-in, true once the account is gone.
+  async deleteAccount() {
+    await ready;
+    const u = auth && auth.currentUser;
+    if (!u) { writeLocal(null); emit(null); return true; }
+    const provider = fromFirebase(u).provider;
+    if (provider === "apple" && native) {
+      // Apple asks apps to revoke the Sign in with Apple token when the account is deleted,
+      // and that needs a fresh authorization code, so confirm with Apple first
+      let a;
+      try { a = await appleCredential(); } catch (e) { if (canceled(e)) return false; throw e; }
+      await fb.reauthenticateWithCredential(u, a.cred);
+      if (a.code) await quietly(fb.revokeAccessToken(auth, a.code));
+      await fb.deleteUser(u);
+    } else {
+      try { await fb.deleteUser(u); }
+      catch (e) {
+        if (e.code !== "auth/requires-recent-login" || provider !== "google") throw e;
+        // confirm it's really them, then try again
+        if (native) {
+          let cred;
+          try { cred = await googleCredential(); } catch (err) { if (canceled(err)) return false; throw err; }
+          await fb.reauthenticateWithCredential(u, cred);
+        } else {
+          try { await fb.reauthenticateWithPopup(u, new fb.GoogleAuthProvider()); }
+          catch (err) { if (["auth/popup-closed-by-user", "auth/cancelled-popup-request"].includes(err.code)) return false; throw err; }
+        }
+        await fb.deleteUser(u);
+      }
+    }
+    if (native && configured) quietly(plugin("signOut"));
+    writeLocal(null);
+    return true;
   },
   message(err) {
     const code = err && err.code;
     if (code && code in MESSAGES) return MESSAGES[code];
+    if (code && code.startsWith("auth/api-key-not-valid")) return "The Firebase key in firebase-config.js isn’t valid — copy it again from the Firebase console (SETUP.md).";
     return "Something went wrong" + (code ? ` (${code})` : "") + ". Please try again.";
   }
 };

@@ -498,7 +498,7 @@ function newGame() {
   saveSetup();
   S.teams = live.map(t => { const cats = allIds.filter(id => t.cats.has(id)); return { name:t.name, color:t.color, cats, queue:buildQueue(cats), score:0, streak:0, played:0, results:[] }; });
   S.used = new Set(); S.cur = 0; S.next = null;
-  els.setup.hidden = true; els.end.hidden = true;
+  els.setup.hidden = true; els.end.hidden = true; document.body.classList.remove("in-setup");
   showTurn("First up");
 }
 
@@ -506,6 +506,7 @@ function openSetup() {
   stopTimer(); clearTimeout(bannerId); S.phase = "setup";
   els.turn.hidden = true; els.end.hidden = true;
   renderSetup(); els.setup.hidden = false; els.setup.scrollTop = 0;
+  document.body.classList.add("in-setup"); // keeps the top bar (sound, account menu) on top of the setup page
   els.timer.classList.remove("warn", "danger");
 }
 
@@ -513,7 +514,7 @@ function openSetup() {
 const A = {
   auth:$("auth"), splash:$("splash"), form:$("auth-form"), msg:$("auth-msg"), submit:$("auth-submit"),
   name:$("auth-name"), nameFld:$("name-fld"), email:$("auth-email"), pass:$("auth-pass"), forgot:$("forgot-btn"),
-  google:$("google-btn"), guest:$("guest-btn"), note:$("auth-note"),
+  google:$("google-btn"), apple:$("apple-btn"), guest:$("guest-btn"), note:$("auth-note"),
   user:$("user"), userBtn:$("user-btn"), userAvatar:$("user-avatar"), userName:$("user-name"),
   menu:$("user-menu"), menuName:$("menu-name"), menuEmail:$("menu-email")
 };
@@ -552,16 +553,37 @@ A.forgot.addEventListener("click", () => {
   run(A.forgot, "Sending…", async () => { await HereAuth.resetPassword(email); showMsg(`We sent a password reset link to ${email}.`, true); });
 });
 A.google.addEventListener("click", () => run(A.google, "", () => HereAuth.google()));
+A.apple.addEventListener("click", () => run(A.apple, "", () => HereAuth.apple()));
+A.apple.hidden = !HereAuth.appleAvailable;
 A.guest.addEventListener("click", () => run(A.guest, "Starting…", () => HereAuth.guest()));
 if (!HereAuth.configured) A.note.textContent = "Email and Google sign-in switch on once the Firebase keys are added (see SETUP.md). Guests can play now — their teams stay on this device.";
 
 A.userBtn.addEventListener("click", e => {
   e.stopPropagation();
   const open = A.menu.hidden;
-  A.menu.hidden = !open; A.userBtn.setAttribute("aria-expanded", String(open));
+  if (!open) { closeMenu(); return; }
+  showDelete(false); A.menu.hidden = false; A.userBtn.setAttribute("aria-expanded", "true");
 });
-document.addEventListener("click", e => { if (!A.menu.hidden && !A.user.contains(e.target)) { A.menu.hidden = true; A.userBtn.setAttribute("aria-expanded", "false"); } });
-$("signout-btn").addEventListener("click", () => { A.menu.hidden = true; HereAuth.signOut(); });
+document.addEventListener("click", e => { if (!A.menu.hidden && !A.user.contains(e.target)) closeMenu(); });
+function closeMenu() { A.menu.hidden = true; A.userBtn.setAttribute("aria-expanded", "false"); showDelete(false); }
+function showDelete(on) {
+  $("menu-main").hidden = on; $("delete-confirm").hidden = !on; $("delete-msg").textContent = "";
+  if (on) $("delete-cancel").focus();
+}
+$("signout-btn").addEventListener("click", () => { closeMenu(); HereAuth.signOut(); });
+$("delete-btn").addEventListener("click", e => { e.stopPropagation(); showDelete(true); });
+$("delete-cancel").addEventListener("click", e => { e.stopPropagation(); showDelete(false); });
+$("delete-yes").addEventListener("click", async e => {
+  e.stopPropagation();
+  const btn = e.currentTarget, keys = [PREFS_KEY, SEEN_KEY];
+  btn.disabled = true; btn.textContent = "Deleting…";
+  try {
+    if (!(await HereAuth.deleteAccount())) return; // they cancelled the confirmation sign-in
+    keys.forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+    closeMenu();
+  } catch (err) { $("delete-msg").textContent = HereAuth.message(err); }
+  finally { btn.disabled = false; btn.textContent = "Delete"; }
+});
 
 HereAuth.onChange((user, err) => {
   A.splash.hidden = true;
@@ -569,7 +591,7 @@ HereAuth.onChange((user, err) => {
   if (!user) {
     lastUid = null;
     stopTimer(); clearTimeout(bannerId); S.phase = "setup";
-    els.setup.hidden = true; els.turn.hidden = true; els.end.hidden = true;
+    els.setup.hidden = true; els.turn.hidden = true; els.end.hidden = true; document.body.classList.remove("in-setup");
     A.user.hidden = true; A.pass.value = ""; setMode(authMode);
     A.auth.hidden = false;
     return;
@@ -580,6 +602,10 @@ HereAuth.onChange((user, err) => {
   A.userName.textContent = label; A.userAvatar.textContent = initial(label);
   A.menuName.textContent = user.guest ? "Playing as a guest" : user.name;
   A.menuEmail.textContent = user.guest ? "Sign out to create an account" : user.email;
+  $("delete-btn").textContent = user.guest ? "Delete guest data" : "Delete account";
+  $("delete-text").textContent = user.guest
+    ? "Forget this guest and the teams saved for it on this device? This can’t be undone."
+    : "Delete your account and the teams saved with it? This can’t be undone.";
   if (user.uid === lastUid) return; // same person, e.g. their name was just saved
   lastUid = user.uid;
   loadSetup();

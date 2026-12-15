@@ -18,6 +18,7 @@ In your project: **Build → Authentication → Get started → Sign-in method**
 | **Email/Password** | Switch on *Email/Password* (leave *Email link* off) → Save |
 | **Google** | Switch on, choose a *support email* → Save |
 | **Anonymous** | Switch on → Save (this is what “Play as a guest” uses) |
+| **Apple** | Only for the iPhone/iPad app: switch on → Save (see [IOS.md](IOS.md)) |
 
 ## 3. Copy your keys into the game
 
