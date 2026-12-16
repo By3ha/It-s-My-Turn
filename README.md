@@ -5,7 +5,7 @@
 <h1 align="center">It’s My Turn</h1>
 
 <p align="center"><b>Pass the turn, beat the clock, win the crowd.</b><br>
-A team trivia game show: 50,050 questions, 18 topics, 2 to 6 teams.</p>
+A team trivia game show: 52,910 questions, 19 topics, 2 to 6 teams.</p>
 
 ---
 
@@ -28,15 +28,15 @@ A team trivia game show: 50,050 questions, 18 topics, 2 to 6 teams.</p>
 | Tech | UAE Culture |
 | AI | UAE Immigration Law |
 | Math | UAE HR Policies |
-| Space | UAE Road Laws |
-| Psychology | RTA Driving License |
-| Medicine | DHA License |
-| Neuroscience | |
+| Space | UAE Labour Law |
+| Psychology | UAE Road Laws |
+| Medicine | RTA Driving License |
+| Neuroscience | DHA License |
 | Sports | |
 | History | |
 | Arts | |
 
-The 11 general-knowledge topics have 2,730 questions each; the 7 professional and UAE topics have 2,860 each.
+The 11 general-knowledge topics have 2,730 questions each; the 8 professional and UAE topics have 2,860 each.
 
 > **Note:** questions on UAE laws, fines, visas and DHA licensing are for practice and fun only. Rules and fine amounts change, so always check official sources (RTA, MOHRE, ICP, DHA) before relying on them.
 
