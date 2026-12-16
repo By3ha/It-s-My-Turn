@@ -1232,6 +1232,118 @@ function uaeHR() {
 }
 
 /* =====================================================================
+   UAE LABOUR LAW
+   Federal Decree-Law No. 33 of 2021 (in force 2 February 2022), its executive regulations (Cabinet Resolution No. 1 of 2022),
+   the 2023 and 2024 amendments, and the domestic workers law (Federal Decree-Law No. 9 of 2022).
+   ===================================================================== */
+function uaeLabour() {
+  const b = builder("uae-labour", TARGET_NEW);
+  b.hw([
+    // the law and who it covers
+    ["What are the executive regulations of the UAE labour law?", "*Cabinet Resolution No. 1 of 2022", "Federal Law No. 8 of 1980", "Ministerial Resolution No. 178 of 2017", "Cabinet Resolution No. 174 of 2026"],
+    ["Which old law did Federal Decree-Law No. 33 of 2021 replace?", "*Federal Law No. 8 of 1980", "Federal Law No. 21 of 1995", "Federal Decree-Law No. 9 of 2022", "Federal Law No. 6 of 1973"],
+    ["Who is NOT covered by the UAE private-sector labour law?", "*Federal and local government employees", "Shop assistants", "Engineers at private firms", "Part-time private-sector staff"],
+    ["Which group of workers has its own separate law instead of the main labour law?", "*Domestic workers", "Accountants", "Sales staff", "Software developers"],
+    ["Which law governs domestic workers in the UAE?", "*Federal Decree-Law No. 9 of 2022", "Federal Decree-Law No. 33 of 2021", "Federal Law No. 21 of 1995", "Federal Decree-Law No. 14 of 2024"],
+    ["In which language must a UAE employment contract be written (another language may be added)?", "*Arabic", "English only", "Any language the employer chooses", "French"],
+    // contracts
+    ["Under the 2021 labour law, what kind of employment contract is used in the private sector?", "*Fixed-term contracts", "Unlimited (open-ended) contracts only", "Verbal agreements only", "Lifetime contracts"],
+    ["What had to happen to unlimited-term contracts under the 2021 labour law?", "*They had to be converted to fixed-term contracts", "They became lifetime contracts", "They were cancelled with no replacement", "Nothing changed"],
+    ["What did Federal Decree-Law No. 20 of 2023 change about fixed-term employment contracts?", "*It removed the 3-year maximum term", "It made all contracts 1 year long", "It banned contract renewals", "It made contracts verbal"],
+    ["When a fixed-term contract is renewed, the period of service is…", "*Counted as continuous service", "Reset to zero", "Halved for gratuity", "Ignored for leave"],
+    ["How many probation periods can an employer set for the same employee?", "*Only one", "One per year", "Unlimited", "Two"],
+    ["During probation, can the employee be required to work for the employer without a contract?", "*No — probation is part of the written contract", "Yes, always", "Yes, for up to 6 months", "Only in free zones"],
+    // pay and hours
+    ["Total working hours, including overtime, must not exceed how many hours in any 3 weeks?", "*144 hours", "100 hours", "168 hours", "200 hours"],
+    ["How long can an employee work at a stretch before a break must be given?", "*At most 5 consecutive hours", "8 hours", "2 hours", "There is no rule"],
+    ["Breaks during the working day must total at least…", "*1 hour", "10 minutes", "3 hours", "Nothing"],
+    ["In which currency should wages in mainland UAE normally be paid?", "*UAE dirhams (AED)", "US dollars only", "Any currency the employer chooses", "Gold"],
+    ["Through which system must most private-sector employers pay salaries?", "*The Wage Protection System (WPS)", "Cash in envelopes", "Cheques posted abroad", "Gift cards"],
+    ["Compensation for annual leave not taken at the end of service is calculated on…", "*The basic wage", "The total package including bonuses", "The minimum wage", "Nothing is paid"],
+    ["How soon must an employee tell the employer about a sickness?", "*Within 3 days, with a medical report", "Within 30 days", "Only after returning", "Within 1 hour"],
+    ["Is sick leave paid if the illness was caused by the employee’s own misconduct (for example drink or drugs)?", "*No", "Yes, in full", "Yes, double pay", "Only the first week"],
+    ["Can a woman be dismissed because she is pregnant or on maternity leave?", "*No — that is prohibited", "Yes, with 14 days’ notice", "Yes, after 6 months", "Only in small companies"],
+    // ending employment
+    ["What is the maximum compensation a court can award for arbitrary (unfair) dismissal?", "*3 months’ total wage", "12 months’ total wage", "1 week’s wage", "There is no limit"],
+    ["Dismissing an employee because they filed a serious complaint to MOHRE counts as…", "*Unlawful (arbitrary) dismissal", "Dismissal for misconduct", "A normal resignation", "A transfer"],
+    ["Before dismissing someone without notice for misconduct, what must the employer do?", "*Carry out a written investigation and hear the employee", "Nothing", "Pay 2 years’ salary", "Ask the employee’s family"],
+    ["If either party ends a contract without the required notice, they must pay…", "*Compensation equal to the wage for the notice period (or the part not served)", "Nothing", "A fixed AED 100", "One year’s salary"],
+    ["Who normally pays for a foreign employee’s ticket home when the contract ends?", "*The employer (unless the employee joins a new employer)", "The employee’s embassy", "MOHRE", "The next employer always"],
+    ["If an employee dies during employment, their end-of-service dues go to…", "*Their family (heirs)", "The employer", "MOHRE", "No one"],
+    ["Does a part-time employee earn end-of-service gratuity?", "*Yes, in proportion to the hours worked", "No, never", "Only after 10 years", "Only if they are Emirati"],
+    // disputes and penalties (2024 amendment: Federal Decree-Law No. 9 of 2024)
+    ["Where does an employee first file a labour complaint in mainland UAE?", "*With MOHRE", "Directly at the Federal Supreme Court", "At the police station", "With the employer’s bank"],
+    ["If MOHRE cannot settle a labour dispute, the case is…", "*Referred to the labour court", "Closed for good", "Sent to the embassy", "Decided by a coin toss"],
+    ["Since the 2024 amendment, how long does a worker have to file a labour claim after the employment ends?", "*2 years", "3 months", "10 years", "There is no time limit"],
+    ["Workers are exempt from court fees for labour claims up to what value?", "*AED 100,000", "AED 1,000", "AED 1,000,000", "There is no exemption"],
+    ["Which law amended the UAE labour law in 2024 to raise fines and add a 2-year claim limit?", "*Federal Decree-Law No. 9 of 2024", "Federal Decree-Law No. 14 of 2024", "Federal Law No. 8 of 1980", "Cabinet Resolution No. 1 of 2022"],
+    ["After the 2024 amendment, employing someone without a work permit can be fined…", "*AED 100,000 to AED 1,000,000", "AED 500 to AED 1,000", "AED 5,000 to AED 10,000", "AED 50 per day"],
+    ["Before the 2024 amendment, the fine range for serious labour-law breaches (such as employing someone without a permit) was…", "*AED 50,000 to AED 200,000", "AED 100,000 to AED 1,000,000", "AED 1,000 to AED 5,000", "There was no fine"],
+    ["Which of these is punished with a fine of AED 100,000 to AED 1,000,000 since 2024?", "*Fake Emiratisation (registering Emiratis in jobs that don’t exist)", "Giving staff a birthday cake", "Paying salaries early", "Offering training courses"],
+    ["When did the 2024 labour law amendments (Federal Decree-Law No. 9 of 2024) take effect?", "*31 August 2024", "2 February 2022", "1 January 2027", "29 March 2025"],
+    // juveniles
+    ["A juvenile worker (aged 15 to 18) may work at most…", "*6 hours a day", "8 hours a day", "10 hours a day", "12 hours a day"],
+    ["Juvenile workers may NOT work between…", "*8 pm and 6 am", "6 am and 2 pm", "Noon and 1 pm", "There is no restriction"],
+    ["To employ a juvenile, the employer needs…", "*The guardian’s written consent and a medical fitness certificate", "Nothing extra", "A university degree", "A golden visa"],
+    // work permits
+    ["Which authority issues work permits for mainland private-sector companies?", "*MOHRE", "The RTA", "Dubai Customs", "The Central Bank"],
+    ["Which work permit lets someone work for more than one employer, part-time?", "*A part-time work permit", "A tourist visa", "A transit visa", "A student visa only"],
+    ["Which permit lets self-employed people work for themselves without an employer sponsor?", "*A freelance permit", "A juvenile permit", "A transfer permit", "A one-mission permit"],
+    ["A “one-mission” work permit is for…", "*Bringing a worker from abroad for a temporary job or project", "Permanent government jobs", "Tourists on holiday", "Students at school"],
+    // domestic workers law
+    ["When did the UAE’s domestic workers law (Federal Decree-Law No. 9 of 2022) come into force?", "*15 December 2022", "2 February 2022", "1 January 2020", "29 March 2025"],
+    ["What is the minimum age for employing a domestic worker in the UAE?", "*18", "15", "16", "21"],
+    ["How much daily rest must a domestic worker get under the 2022 law?", "*At least 12 hours, including 8 consecutive hours", "4 hours", "6 hours", "No set rest"],
+    ["How many days of paid annual leave does a domestic worker get?", "*At least 30 days", "7 days", "14 days", "None"],
+    ["How often must the employer pay for a domestic worker’s ticket home on annual leave?", "*Once every 2 years", "Every month", "Every 10 years", "Never"],
+    ["Who may keep a domestic worker’s passport and ID under the 2022 law?", "*The worker", "The employer", "The recruitment office", "The neighbours"],
+    ["Domestic workers get how many paid days off a week?", "*At least 1", "None", "3", "1 a month"],
+    // Emiratisation and other schemes
+    ["Under Emiratisation rules, companies with 20–49 employees in certain sectors must hire…", "*At least one Emirati in 2024 and another in 2025", "No Emiratis", "Only Emiratis", "Ten Emiratis a year"],
+    ["What is the voluntary alternative end-of-service savings scheme approved in 2023?", "*An optional scheme where employers invest gratuity contributions in funds for employees", "A tax on salaries", "A new type of visa", "A ban on gratuity"],
+    ["Which of these is an official UAE public holiday that private-sector employees get paid?", "*Commemoration Day (Martyrs’ Day)", "Black Friday", "Valentine’s Day", "Halloween"]
+  ]);
+  const TERMS = [["MOHRE", "the federal ministry for private-sector labour"], ["WPS", "the electronic system for paying private-sector salaries"], ["ILOE", "the compulsory unemployment insurance scheme"], ["Gratuity", "the end-of-service payment based on years worked"], ["Probation", "the trial period at the start of a job"], ["Notice period", "the time between announcing the end of a contract and the last day"], ["Basic wage", "the wage without allowances, used for gratuity"], ["Total wage", "the basic wage plus all allowances"], ["Arbitrary dismissal", "ending a job for a reason unrelated to work, such as a complaint to MOHRE"], ["Non-compete clause", "a promise not to work for a competitor after leaving"], ["Work permit", "MOHRE’s permission for a person to work for an employer"], ["Labour card", "the card showing a worker’s MOHRE work permit details"], ["Emiratisation", "policies to raise the number of Emiratis in private-sector jobs"], ["Nafis", "the federal programme supporting Emiratis in private-sector jobs"], ["Juvenile", "a worker aged 15 to 18"], ["Repatriation ticket", "the employer-paid ticket home at the end of a contract"], ["Midday break", "the summer rule stopping outdoor work at noon"], ["Labour court", "the court that hears unresolved employment disputes"]];
+  b.both(TERMS, x => "In UAE employment, what is meant by “" + x + "”?", y => "Which UAE employment term means " + y + "?");
+  const LAWS = [["Federal Decree-Law No. 33 of 2021", "the main private-sector labour law"], ["Cabinet Resolution No. 1 of 2022", "the labour law’s executive regulations"], ["Federal Decree-Law No. 9 of 2022", "the domestic workers law"], ["Federal Decree-Law No. 20 of 2023", "the amendment removing the 3-year contract limit"], ["Federal Decree-Law No. 9 of 2024", "the amendment raising fines and setting a 2-year claim limit"], ["Federal Decree-Law No. 13 of 2022", "the unemployment insurance law"], ["Federal Law No. 8 of 1980", "the old labour law replaced in 2022"]];
+  b.both(LAWS, x => "What is " + x + " about?", y => "Which law is " + y + "?");
+  const G = [{
+    "employer duties under the labour law": ["Paying wages on time through WPS", "Giving a written contract", "Paying for the worker’s recruitment", "Providing safety equipment", "Paying the ticket home at the end of the contract", "Giving an experience certificate on request"],
+    "things an employer may NOT do": ["Keep the worker’s passport", "Charge the worker recruitment fees", "Dismiss a woman for being pregnant", "Make a juvenile work at night", "Force someone to work", "Discriminate by religion or gender"]
+  }, {
+    "rights of domestic workers under the 2022 law": ["A paid weekly day off", "At least 12 hours’ daily rest", "30 days’ paid annual leave", "Keeping their own passport", "A ticket home every 2 years", "Free medical care paid by the employer"],
+    "things the domestic workers law forbids": ["Employing anyone under 18", "Recruitment fees charged to the worker", "Holding the worker’s documents", "Discrimination by race, colour or religion"]
+  }, {
+    "types of MOHRE work permit": ["Work permit for hiring from abroad", "Transfer work permit", "Part-time work permit", "Temporary work permit", "One-mission work permit", "Juvenile work permit", "Freelance permit", "Golden visa holder work permit", "UAE and GCC national work permit", "Student training and employment permit"],
+    "ways a UAE employment contract can end": ["Mutual agreement", "Expiry of a fixed term that isn’t renewed", "Resignation with notice", "Dismissal with notice", "Death of the employee", "Closure of the business"]
+  }];
+  const gens = familyGroups(b, G).concat(decoyGroups(b, { "MOHRE work permit types": ["Part-time work permit", "Freelance permit", "Juvenile work permit", "Temporary work permit", "One-mission work permit"] }, ["Tourist work permit", "Weekend-only permit", "Lifetime work permit", "Holiday work permit", "Unlimited permit"]));
+  const aed = v => "AED " + fmtNum(Math.round(v * 100) / 100);
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const date = (d, m, y) => d + " " + MONTHS[m] + " " + y;
+  gens.push(
+    // pay for unused annual leave at the end of service
+    () => { const basic = 30 * (100 + b.ri(900)), d = 1 + b.ri(30), pay = basic / 30 * d, total = Math.round(basic * 1.6 / 30) * 30; return b.add("Basic wage AED " + fmtNum(basic) + " a month, total wage AED " + fmtNum(total) + ". The employee leaves with " + d + " unused annual-leave day" + (d > 1 ? "s" : "") + ". What is the leave pay?", [aed(pay)], uniq([total / 30 * d, basic / 30 * (d + 1), basic / 22 * d, basic / 30 * Math.max(1, d - 1)].filter(v => Math.abs(v - pay) > 0.01)).slice(0, 3).map(aed)); },
+    // notice compensation
+    () => { const w = 30 * (100 + b.ri(900)), n = [30, 45, 60, 90][b.ri(4)], served = b.r() < .5 ? 0 : 5 * b.ri(n / 5), owe = w / 30 * (n - served); if (owe <= 0) return false; return b.add("Total wage AED " + fmtNum(w) + " a month. The contract needs " + n + " days’ notice, but the employee leaves after serving " + served + " day" + (served === 1 ? "" : "s") + " of it. What compensation is owed?", [aed(owe)], uniq([w / 30 * n, w / 30 * served, w, w / 30 * (n - served) / 2].filter(v => v > 0 && Math.abs(v - owe) > 0.01)).slice(0, 3).map(aed)); },
+    // maximum arbitrary-dismissal award
+    () => { const w = 500 * (2 + b.ri(80)), m = w * 3; return b.add("Total wage AED " + fmtNum(w) + " a month. What is the most a court can award for arbitrary dismissal?", [aed(m)], [w, w * 12, w * 6].map(aed)); },
+    // 144-hour three-week cap
+    () => { const h = 120 + b.ri(24), left = 144 - h; return b.add("An employee has already worked " + h + " hours (including overtime) in a 3-week period. How many more hours at most can they work in that period?", [left + " hours"], b.wrongNums(left, [168 - h, 48, 2 * left], [1, 2, 4, 6]).map(v => v + " hours")); },
+    // two-year claim limit
+    () => { const d = 1 + b.ri(28), m = b.ri(12), y = 2024 + b.ri(4); return b.add("A job ended on " + date(d, m, y) + ". Under the 2024 amendment, until when can the worker file a labour claim?", [date(d, m, y + 2)], [date(d, m, y + 1), date(d, (m + 3) % 12, y + (m + 3 > 11 ? 1 : 0)), date(d, m, y + 5)]); },
+    // probation limit
+    () => { const d = 1 + b.ri(28), m = b.ri(12), y = 2024 + b.ri(4), m6 = (m + 6) % 12, y6 = y + (m + 6 > 11 ? 1 : 0), m3 = (m + 3) % 12, y3 = y + (m + 3 > 11 ? 1 : 0), m12 = m, y12 = y + 1; return b.add("A job started on " + date(d, m, y) + ". By when at the latest must the probation period end?", [date(d, m6, y6)], [date(d, m3, y3), date(d, m12, y12), date(d, (m + 9) % 12, y + (m + 9 > 11 ? 1 : 0))]); },
+    // who can work
+    () => { const age = 12 + b.ri(9), a = age < 15 ? "No — the minimum working age is 15" : age < 18 ? "Yes, as a juvenile: at most 6 hours a day, no night work" : "Yes, under the normal rules for adults"; return b.add("Can a " + age + "-year-old be employed in the UAE private sector?", [a], ["No — the minimum working age is 15", "Yes, as a juvenile: at most 6 hours a day, no night work", "Yes, under the normal rules for adults", "No — the minimum working age is 21"].filter(x => x !== a)); },
+    // domestic worker ages
+    () => { const age = 15 + b.ri(10), ok = age >= 18, a = ok ? "Yes" : "No — the minimum age is 18"; return b.add("Can a " + age + "-year-old be employed as a domestic worker in the UAE?", [a], ok ? ["No — the minimum age is 18", "No — the minimum age is 25", "Only with a tourist visa"] : ["Yes", "Yes, with parental consent", "Yes, for up to 6 hours a day"]); }
+  );
+  b.fill(gens);
+  return b.items;
+}
+
+/* =====================================================================
    UAE ROAD LAWS
    ===================================================================== */
 function uaeRoad() {
@@ -1266,33 +1378,58 @@ function uaeRoad() {
     ["Pedestrians in the UAE should cross roads…", "*Only at designated crossings, bridges or underpasses", "Anywhere traffic is slow", "Between parked cars", "On highways if quick"],
     ["After a minor accident with no injuries in Dubai, drivers should…", "*Move the cars out of traffic and report it, for example through the Dubai Police app", "Leave the cars where they are for hours", "Drive away without reporting", "Argue in the middle of the road"],
     ["Who decides the penalty for driving under the influence of alcohol or drugs?", "*The court", "The car dealer", "The insurance company", "The RTA call centre"],
-    ["Black points on a UAE licence are counted over…", "*12 months", "1 month", "5 years", "The whole life of the licence"]
+    ["Black points on a UAE licence are counted over…", "*12 months", "1 month", "5 years", "The whole life of the licence"],
+    // Federal Decree-Law No. 14 of 2024 on Traffic Regulation (in force 29 March 2025) and its executive regulations
+    ["On what date did the UAE’s current traffic law (Federal Decree-Law No. 14 of 2024) come into force?", "*29 March 2025", "1 January 2024", "2 December 2021", "1 July 2023"],
+    ["Which older law did Federal Decree-Law No. 14 of 2024 replace?", "*Federal Law No. 21 of 1995 on traffic", "Federal Decree-Law No. 33 of 2021", "Federal Law No. 8 of 1980", "Federal Law No. 6 of 1973"],
+    ["Before the 2024 traffic law, the minimum age for a car driving licence was…", "*18", "16", "17", "21"],
+    ["Under the 2024 traffic law, driving with alcohol in the blood can be punished with jail and/or a fine of…", "*AED 20,000 to AED 100,000", "AED 200 to AED 500", "AED 1,000 to AED 3,000", "AED 500,000 or more"],
+    ["Under the 2024 traffic law, driving under the influence of narcotic or psychotropic drugs can be punished with jail and/or a fine of…", "*AED 30,000 to AED 200,000", "AED 300 to AED 3,000", "AED 1,000 only", "A warning on first offence"],
+    ["Under the 2024 traffic law, a driver who causes a death while intoxicated faces a fine of at least…", "*AED 100,000", "AED 1,000", "AED 10,000", "AED 5,000"],
+    ["Under the 2024 traffic law, a first conviction for drink-driving also brings…", "*A licence suspension of at least 3 months", "A free road-safety course only", "No effect on the licence", "A lifetime ban on owning a car"],
+    ["Under the 2024 traffic law, a third conviction for drink-driving leads to…", "*Cancellation of the driving licence", "A 1-day suspension", "A warning letter", "No extra penalty"],
+    ["Under the 2024 traffic law, crossing a road outside a designated crossing where the speed limit is 80 km/h or more can bring…", "*At least 3 months in jail and/or a fine of at least AED 10,000", "A fine of AED 50", "A verbal warning only", "Black points on the pedestrian’s passport"],
+    ["Under the 2024 traffic law, jaywalking that causes a traffic accident can bring jail and/or a fine of…", "*AED 5,000 to AED 10,000", "AED 100 to AED 200", "AED 400 only", "AED 50,000 to AED 100,000"],
+    ["What was the usual fine for jaywalking before the 2024 traffic law?", "*AED 400", "AED 10,000", "AED 50", "AED 3,000"],
+    ["Under the 2024 traffic law, leaving the scene of an accident that caused injuries can be punished with…", "*Jail and a fine of up to AED 100,000", "A fine of AED 200 only", "Extra black points only", "A warning letter"],
+    ["Under the 2024 traffic law, which drivers can police arrest on the spot?", "*Drivers who cause a death or injuries, or drive recklessly or under the influence", "Any driver with a dirty car", "Drivers who park badly", "Drivers who forget their sunglasses"],
+    ["Under the 2024 traffic law, driving without a valid licence can be punished with…", "*Jail and/or a fine, with heavier penalties for repeat offences", "Nothing if the driver is careful", "Only a reminder SMS", "A fine of AED 50"],
+    ["What do the executive regulations of a federal law (such as the traffic law) do?", "*Set out the detailed rules for applying the law", "Replace the law completely", "Apply only in one emirate", "Set the price of fuel"],
+    ["Which Cabinet resolution contains the executive regulations of the 2024 traffic law?", "*Cabinet Resolution No. 174 of 2026", "Cabinet Resolution No. 1 of 2022", "Ministerial Resolution No. 178 of 2017", "Federal Law No. 21 of 1995"],
+    ["When do the executive regulations of the 2024 traffic law (Cabinet Resolution No. 174 of 2026) come into force?", "*1 January 2027", "29 March 2025", "1 January 2026", "2 December 2026"],
+    ["From 2027, the executive regulations limit lorry and bus drivers to driving at most…", "*9 hours a day", "4 hours a day", "14 hours a day", "There is no limit"],
+    ["Under the executive regulations from 2027, if cargo falls or spills from a heavy vehicle, the driver faces…", "*An AED 3,000 fine and 12 traffic points", "A warning only", "An AED 100 fine", "No penalty if no one was hurt"],
+    ["Under the federal fines schedule, what is the penalty for reckless or dangerous driving?", "*AED 2,000, 23 black points and 60 days’ impoundment", "AED 200 and no points", "AED 400 and 4 black points", "A warning only"],
+    ["Which UAE fine schedule has set most everyday traffic fines and black points since 2017?", "*Ministerial Resolution No. 178 of 2017", "Federal Decree-Law No. 33 of 2021", "Cabinet Resolution No. 1 of 2022", "The Dubai Municipality Code"]
   ]);
-  // 2017 federal traffic fine schedule (Ministerial Resolution No. 178 of 2017)
-  const FINES = [["Jumping a red light", "AED 1,000"], ["Using a mobile phone while driving", "AED 800"], ["Driver not wearing a seatbelt", "AED 400"], ["Tailgating (not keeping a safe distance)", "AED 400"], ["Not giving way to emergency vehicles", "AED 3,000"], ["Not giving way to pedestrians at a crossing", "AED 500"], ["Overtaking from the hard shoulder", "AED 1,000"], ["Driving without number plates", "AED 3,000"], ["Throwing litter from a vehicle", "AED 1,000"], ["Driving at night without lights", "AED 500"], ["Child under 4 not in a child seat", "AED 400"], ["Speeding by more than 80 km/h", "AED 3,000"], ["Speeding by 61–80 km/h", "AED 2,000"], ["Speeding by up to 20 km/h", "AED 300"], ["Speeding by 21–30 km/h", "AED 600"], ["Speeding by 31–40 km/h", "AED 700"], ["Speeding by 41–50 km/h", "AED 1,000"], ["Speeding by 51–60 km/h", "AED 1,500"], ["Not stopping for a school bus’s STOP sign", "AED 1,000"]];
-  b.pairs(FINES, x => "Under the federal traffic fines schedule (2017), what is the fine for: " + x.toLowerCase() + "?");
-  const POINTS = [["Jumping a red light", "12 black points"], ["Using a mobile phone while driving", "4 black points"], ["Driver not wearing a seatbelt", "4 black points"], ["Tailgating", "4 black points"], ["Not giving way to emergency vehicles", "6 black points"], ["Not giving way to pedestrians at a crossing", "6 black points"], ["Overtaking from the hard shoulder", "6 black points"], ["Driving without number plates", "23 black points"], ["Throwing litter from a vehicle", "6 black points"], ["Driving at night without lights", "4 black points"], ["Speeding by more than 80 km/h", "23 black points"], ["Speeding by 61–80 km/h", "12 black points"], ["Driving under the influence of alcohol or drugs", "23 black points"], ["Not stopping for a school bus’s STOP sign", "10 black points"], ["Speeding by 51–60 km/h", "6 black points"]];
-  b.pairs(POINTS, x => "Under the federal traffic fines schedule (2017), how many black points for: " + x.toLowerCase() + "?");
-  const IMPOUND = [["Jumping a red light", "30 days"], ["Not giving way to emergency vehicles", "30 days"], ["Overtaking from the hard shoulder", "30 days"], ["Driving without number plates", "90 days"], ["Speeding by more than 80 km/h", "60 days"], ["Speeding by 61–80 km/h", "30 days"], ["Driving under the influence of alcohol or drugs", "60 days"], ["Speeding by 51–60 km/h", "15 days"]];
-  b.pairs(IMPOUND, x => "Under the 2017 federal schedule, for how long can the vehicle be impounded for: " + x.toLowerCase() + "?");
+  // federal traffic fines schedule (Ministerial Resolution No. 178 of 2017, still the basis of everyday fines)
+  const FINES = [["Jumping a red light", "AED 1,000"], ["Using a mobile phone while driving", "AED 800"], ["Driver not wearing a seatbelt", "AED 400"], ["Tailgating (not keeping a safe distance)", "AED 400"], ["Not giving way to emergency vehicles", "AED 3,000"], ["Not giving way to pedestrians at a crossing", "AED 500"], ["Overtaking from the hard shoulder", "AED 1,000"], ["Driving without number plates", "AED 3,000"], ["Throwing litter from a vehicle", "AED 1,000"], ["Driving at night without lights", "AED 500"], ["Child under 4 not in a child seat", "AED 400"], ["Speeding by more than 80 km/h", "AED 3,000"], ["Speeding by 61–80 km/h", "AED 2,000"], ["Speeding by up to 20 km/h", "AED 300"], ["Speeding by 21–30 km/h", "AED 600"], ["Speeding by 31–40 km/h", "AED 700"], ["Speeding by 41–50 km/h", "AED 1,000"], ["Speeding by 51–60 km/h", "AED 1,500"], ["Not stopping for a school bus’s STOP sign", "AED 1,000"], ["Reckless or dangerous driving", "AED 2,000"]];
+  b.pairs(FINES, x => "Under the federal traffic fines schedule, what is the fine for: " + x.toLowerCase() + "?");
+  const POINTS = [["Jumping a red light", "12 black points"], ["Using a mobile phone while driving", "4 black points"], ["Driver not wearing a seatbelt", "4 black points"], ["Tailgating", "4 black points"], ["Not giving way to emergency vehicles", "6 black points"], ["Not giving way to pedestrians at a crossing", "6 black points"], ["Overtaking from the hard shoulder", "6 black points"], ["Driving without number plates", "23 black points"], ["Throwing litter from a vehicle", "6 black points"], ["Driving at night without lights", "4 black points"], ["Speeding by more than 80 km/h", "23 black points"], ["Speeding by 61–80 km/h", "12 black points"], ["Driving under the influence of alcohol or drugs", "23 black points"], ["Not stopping for a school bus’s STOP sign", "10 black points"], ["Speeding by 51–60 km/h", "6 black points"], ["Reckless or dangerous driving", "23 black points"]];
+  b.pairs(POINTS, x => "Under the federal traffic fines schedule, how many black points for: " + x.toLowerCase() + "?");
+  const IMPOUND = [["Jumping a red light", "30 days"], ["Not giving way to emergency vehicles", "30 days"], ["Overtaking from the hard shoulder", "30 days"], ["Driving without number plates", "90 days"], ["Speeding by more than 80 km/h", "60 days"], ["Speeding by 61–80 km/h", "30 days"], ["Driving under the influence of alcohol or drugs", "60 days"], ["Speeding by 51–60 km/h", "15 days"], ["Reckless or dangerous driving", "60 days"]];
+  b.pairs(IMPOUND, x => "Under the federal fines schedule, for how long can the vehicle be impounded for: " + x.toLowerCase() + "?");
+  const LAW24 = [["Driving under the influence of alcohol", "AED 20,000 to AED 100,000"], ["Driving under the influence of narcotic drugs", "AED 30,000 to AED 200,000"], ["Jaywalking that causes an accident", "AED 5,000 to AED 10,000"], ["Jaywalking where the limit is 80 km/h or more", "at least AED 10,000"], ["Causing a death while intoxicated", "at least AED 100,000"]];
+  b.pairs(LAW24, x => "Under the 2024 traffic law, what fine range applies to: " + x.toLowerCase() + "?");
+  b.match(LAW24.concat([["Using a mobile phone while driving (fines schedule)", "AED 800"], ["Jumping a red light (fines schedule)", "AED 1,000"]]));
   const NUMS = [["999", "Police"], ["998", "Ambulance"], ["997", "Fire service (Civil Defence)"], ["901", "Dubai Police non-emergency line"]];
   b.add("Which pair of UAE phone numbers is correctly matched?", ["999 → Police"], ["998 → Fire service", "997 → Ambulance", "901 → Ambulance"]);
   b.add("Which UAE phone number is NOT correctly matched?", ["999 → Ambulance"], NUMS.slice(1).map(([n, s]) => n + " → " + s));
   const G = [{
-    "offences that can get a vehicle impounded (2017 schedule)": ["Jumping a red light", "Driving without number plates", "Overtaking from the hard shoulder", "Not giving way to emergency vehicles", "Speeding by more than 80 km/h", "Driving under the influence"],
-    "offences punished with a fine and points but no impoundment (2017 schedule)": ["Using a mobile phone while driving", "Not wearing a seatbelt", "Tailgating", "Not giving way to pedestrians at a crossing", "Throwing litter from a vehicle"]
+    "offences that can get a vehicle impounded (federal schedule)": ["Jumping a red light", "Driving without number plates", "Overtaking from the hard shoulder", "Not giving way to emergency vehicles", "Speeding by more than 80 km/h", "Driving under the influence"],
+    "offences punished with a fine and points but no impoundment (federal schedule)": ["Using a mobile phone while driving", "Not wearing a seatbelt", "Tailgating", "Not giving way to pedestrians at a crossing", "Throwing litter from a vehicle"]
   }, {
     "things the law requires": ["Seatbelts for all occupants", "Child seats for children under 4", "Annual vehicle registration renewal", "Valid motor insurance", "Stopping for a school bus’s STOP sign"],
     "things the law forbids": ["Driving with any alcohol in the blood", "Using the hard shoulder to overtake", "Hand-held phone use while driving", "Children under 10 in the front seat", "Driving without number plates"]
   }];
   const gens = familyGroups(b, G).concat(decoyGroups(b, { "UAE emergency numbers": ["999", "998", "997"] }, ["911", "000", "100", "15"]));
   const num = v => +String(v).replace(/[^0-9]/g, "");
-  gens.push(b.most(FINES.map(([v, f]) => [v, num(f)]), "Under the 2017 federal schedule, which of these offences carries the highest fine?", "Under the 2017 federal schedule, which of these offences carries the lowest fine?"));
-  gens.push(b.most(POINTS.map(([v, p]) => [v, num(p)]), "Under the 2017 federal schedule, which of these offences carries the most black points?", "Under the 2017 federal schedule, which of these offences carries the fewest black points?"));
+  gens.push(b.most(FINES.map(([v, f]) => [v, num(f)]), "Under the federal fines schedule, which of these offences carries the highest fine?", "Under the federal fines schedule, which of these offences carries the lowest fine?"));
+  gens.push(b.most(POINTS.map(([v, p]) => [v, num(p)]), "Under the federal fines schedule, which of these offences carries the most black points?", "Under the federal fines schedule, which of these offences carries the fewest black points?"));
   const band = x => x <= 20 ? "AED 300" : x <= 30 ? "AED 600" : x <= 40 ? "AED 700" : x <= 50 ? "AED 1,000" : x <= 60 ? "AED 1,500" : x <= 80 ? "AED 2,000" : "AED 3,000";
   const BANDS = ["AED 300", "AED 600", "AED 700", "AED 1,000", "AED 1,500", "AED 2,000", "AED 3,000"];
   gens.push(
-    () => { const lim = [40, 60, 80, 100, 120, 140][b.ri(6)], x = 5 + b.ri(95), sp = lim + x, a = band(x), i = BANDS.indexOf(a); const near = BANDS.filter(v => v !== a).sort((p, q) => Math.abs(BANDS.indexOf(p) - i) - Math.abs(BANDS.indexOf(q) - i)).slice(0, 3); return b.add("A radar catches a car at " + sp + " km/h where the limit is " + lim + " km/h. Under the 2017 federal schedule, what is the fine?", [a], near); },
+    () => { const lim = [40, 60, 80, 100, 120, 140][b.ri(6)], x = 5 + b.ri(95), sp = lim + x, a = band(x), i = BANDS.indexOf(a); const near = BANDS.filter(v => v !== a).sort((p, q) => Math.abs(BANDS.indexOf(p) - i) - Math.abs(BANDS.indexOf(q) - i)).slice(0, 3); return b.add("A radar catches a car at " + sp + " km/h where the limit is " + lim + " km/h. Under the federal fines schedule, what is the fine?", [a], near); },
     () => { const pts = [4, 6, 10, 12, 23], n = 2 + b.ri(3), picks = Array.from({ length: n }, () => b.pick(pts)), tot = picks.reduce((s, v) => s + v, 0), ans = tot >= 24 ? "Yes — 24 or more points means suspension" : "No — suspension starts at 24 points"; return b.add("Within 12 months, a driver collects " + picks.join(" + ") + " black points (" + tot + " in total). Is the licence suspended?", [ans], tot >= 24 ? ["No — suspension starts at 30 points", "No — points never cause suspension", "Only if the driver is under 21"] : ["Yes — suspension starts at 12 points", "Yes — suspension starts at 18 points", "Yes — any points cause suspension"]); }
   );
   b.fill(gens);
@@ -1507,6 +1644,7 @@ const CATS = [
   { id: "uae-culture", name: "UAE Culture", color: "#d4a373", build: uaeCulture, icon: '<path d="M12 2.5v3M10 21.5V9.5l2-4 2 4v12M7 21.5v-7l3-1.5M17 21.5v-7l-3-1.5M5 21.5h14"/>' },
   { id: "uae-immigration", name: "UAE Immigration Law", color: "#66d4cf", build: uaeImmigration, icon: '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10.5" r="3"/><path d="M9 16.5h6"/>' },
   { id: "uae-hr", name: "UAE HR Policies", color: "#bf5af2", build: uaeHR, icon: '<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/>' },
+  { id: "uae-labour", name: "UAE Labour Law", color: "#3ddbd9", build: uaeLabour, icon: '<path d="M12 3.5v17M7.5 20.5h9M4.5 7h15M12 5l-7.5 2M12 5l7.5 2M4.5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19.5 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/>' },
   { id: "uae-road", name: "UAE Road Laws", color: "#f5a623", build: uaeRoad, icon: '<rect x="8" y="2.5" width="8" height="15" rx="3"/><circle cx="12" cy="6.5" r="1.3"/><circle cx="12" cy="10" r="1.3"/><circle cx="12" cy="13.5" r="1.3"/><path d="M12 17.5v4"/>' },
   { id: "rta-license", name: "RTA Driving License", color: "#00a86b", build: rtaLicense, icon: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M3.8 10.5h6.3M13.9 10.5h6.3M12 14v6.5"/>' },
   { id: "dha-license", name: "DHA License", color: "#ff6482", build: dhaLicense, icon: '<path d="M6 3.5v5a4 4 0 0 0 8 0v-5"/><path d="M10 12.5v2a4.5 4.5 0 0 0 9 0v-2"/><circle cx="19" cy="10.5" r="2"/>' }

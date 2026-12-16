@@ -14,7 +14,7 @@ const native = !!(cap && typeof cap.isNativePlatform === "function" && cap.isNat
 // calls the native FirebaseAuthentication plugin through the Capacitor bridge (no bundler needed)
 function plugin(method, options) { return cap.nativePromise("FirebaseAuthentication", method, options || {}); }
 
-let fb = null, auth = null, current = null, settled = false;
+let fb = null, auth = null, current = null, settled = false, startError = null;
 const listeners = [];
 function emit(user, err) { current = user; settled = true; listeners.forEach(fn => fn(user, err)); }
 
@@ -49,11 +49,16 @@ const ready = (configured
         return true;
       })
   : Promise.resolve(false)
-).catch(() => false).then(ok => { if (!ok) emit(readLocal()); return ok; });
+).catch(err => { startError = err; console.error("Firebase sign-in couldn't start:", err); return false; })
+ .then(ok => { if (!ok) emit(readLocal()); return ok; });
 
 async function need() {
   await ready;
-  if (!auth) { const e = new Error("not configured"); e.code = navigator.onLine === false ? "auth/network-request-failed" : "app/not-configured"; throw e; }
+  if (!auth) {
+    const e = new Error(configured ? "Firebase sign-in couldn't start" : "not configured");
+    e.code = navigator.onLine === false ? "auth/network-request-failed" : configured ? "app/start-failed" : "app/not-configured";
+    throw e;
+  }
 }
 
 const MESSAGES = {
@@ -104,6 +109,7 @@ async function quietly(p) { try { await p; } catch (e) {} }
 window.HereAuth = {
   configured,
   native,
+  get startError() { return startError; },
   // Sign in with Apple is offered in the iPhone/iPad app (App Store rule 4.8, because Google sign-in is offered)
   appleAvailable: native && configured,
   ready,
@@ -196,6 +202,10 @@ window.HereAuth = {
   message(err) {
     const code = err && err.code;
     if (code && code in MESSAGES) return MESSAGES[code];
+    if (code === "app/start-failed") {
+      const why = startError ? (startError.code || startError.message || String(startError)) : "unknown reason";
+      return `Sign-in couldn’t start on this device (${why}). Reload the page; if it keeps happening, play as a guest and tell us what this says.`;
+    }
     if (code && code.startsWith("auth/api-key-not-valid")) return "The Firebase key in firebase-config.js isn’t valid — copy it again from the Firebase console (SETUP.md).";
     return "Something went wrong" + (code ? ` (${code})` : "") + ". Please try again.";
   }

@@ -557,6 +557,7 @@ A.apple.addEventListener("click", () => run(A.apple, "", () => HereAuth.apple())
 A.apple.hidden = !HereAuth.appleAvailable;
 A.guest.addEventListener("click", () => run(A.guest, "Starting…", () => HereAuth.guest()));
 if (!HereAuth.configured) A.note.textContent = "Email and Google sign-in switch on once the Firebase keys are added (see SETUP.md). Guests can play now — their teams stay on this device.";
+else HereAuth.ready.then(ok => { if (!ok) A.note.textContent = HereAuth.message({ code: "app/start-failed" }); });
 
 A.userBtn.addEventListener("click", e => {
   e.stopPropagation();
