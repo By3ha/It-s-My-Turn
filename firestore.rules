@@ -1,0 +1,39 @@
+rules_version = '2';
+// Firestore security rules for the in-game chat (deploy: firebase deploy --only firestore:rules)
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function str(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+
+    // chat messages: any signed-in player (guests included) can read the room and post as themselves
+    match /messages/{id} {
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 200;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'name', 'text', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && str(request.resource.data.name, 40)
+        && str(request.resource.data.text, 500)
+        && request.resource.data.createdAt == request.time;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update: if false;
+    }
+
+    // reports of abusive messages: players can file them, only the developer (Firebase console) can read them
+    match /reports/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['msgId', 'uid', 'name', 'text', 'by', 'createdAt'])
+        && request.resource.data.keys().hasAll(['msgId', 'uid', 'name', 'text', 'by', 'createdAt'])
+        && request.resource.data.by == request.auth.uid
+        && str(request.resource.data.msgId, 128)
+        && str(request.resource.data.uid, 128)
+        && str(request.resource.data.name, 40)
+        && str(request.resource.data.text, 500)
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}

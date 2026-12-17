@@ -1627,6 +1627,1165 @@ function dhaLicense() {
   return b.items;
 }
 
+/* ---------- English: data (word|meaning, one per line) ---------- */
+const EN_VOCAB = `aberration|a departure from what is normal or expected
+abhor|to hate deeply
+abstain|to choose not to do something, especially to drink or vote
+abundant|existing in large quantities
+accolade|an award or expression of praise
+acquiesce|to accept something reluctantly without protest
+acrimonious|bitter and angry in tone
+adamant|refusing to change one’s mind
+adept|very skilled at something
+admonish|to warn or scold firmly
+adversity|hardship or misfortune
+aesthetic|concerned with beauty
+affluent|having a great deal of money
+alleviate|to make pain or a problem less severe
+aloof|cool and distant in manner
+ambiguous|open to more than one interpretation
+ambivalent|having mixed feelings about something
+amiable|friendly and pleasant
+anachronism|something placed in the wrong historical period
+anecdote|a short amusing story about a real event
+antagonize|to make someone hostile
+appease|to calm someone by giving in to their demands
+arbitrary|based on random choice rather than reason
+arbitrate|to settle a dispute as an independent judge
+arduous|requiring great effort
+ascertain|to find out for certain
+audacious|showing a bold willingness to take risks
+augment|to make something greater by adding to it
+austere|severe or plain, without comfort
+authentic|genuine, not a copy
+avarice|extreme greed for wealth
+banal|so ordinary that it is boring
+belligerent|aggressive and ready to fight
+benevolent|well-meaning and kind
+benign|gentle and harmless
+bequeath|to leave property to someone in a will
+blatant|done openly and shamelessly
+bolster|to strengthen or reinforce
+bombastic|high-sounding but with little meaning
+brusque|abrupt or offhand in speech
+cacophony|a harsh mixture of sounds
+cajole|to persuade someone by flattery
+callous|showing cruel disregard for others
+candid|truthful and straightforward
+capricious|given to sudden changes of mood
+catalyst|something that causes or speeds up change
+caustic|able to burn or corrode by chemical action
+chronic|lasting a long time or constantly recurring
+circumspect|cautious and unwilling to take risks
+clandestine|kept secret, often because it is illicit
+commensurate|corresponding in size or degree
+complacent|smugly satisfied and unaware of danger
+concise|brief but complete
+condone|to accept behaviour that is morally wrong
+conducive|making a situation likely or possible
+conjecture|an opinion formed without proof
+consensus|general agreement
+conspicuous|clearly visible and attracting attention
+contemplate|to think deeply about something
+contentious|likely to cause disagreement
+corroborate|to confirm with evidence
+culpable|deserving blame
+cursory|hasty and not thorough
+dearth|a scarcity or lack of something
+decorum|behaviour in keeping with good taste
+deference|humble respect for another’s wishes
+deleterious|causing harm or damage
+delineate|to describe or outline precisely
+demeanour|outward behaviour or bearing
+denounce|to declare publicly to be wrong or evil
+deplete|to use up the supply of
+deride|to mock with contempt
+desolate|bleak and empty of people
+destitute|extremely poor, lacking basic necessities
+deter|to discourage someone from acting
+diatribe|a forceful and bitter verbal attack
+diffident|modest or shy from a lack of confidence
+discern|to recognise or perceive clearly
+disparity|a great difference between things
+dissent|holding opinions different from the official view
+dogmatic|stating opinions as if they were undeniably true
+dormant|temporarily inactive, as if asleep
+duplicity|deceitfulness
+ebullient|cheerful and full of energy
+eclectic|drawing from a wide range of sources
+efficacy|the ability to produce the intended result
+egregious|outstandingly bad
+eloquent|fluent and persuasive in speaking or writing
+elusive|difficult to find, catch or achieve
+embellish|to make more attractive by adding details
+empathy|the ability to share another person’s feelings
+emulate|to imitate in order to match or surpass
+enigma|a mysterious person or thing
+ephemeral|lasting a very short time
+eradicate|to destroy completely
+erudite|having great knowledge from study
+esoteric|understood by only a small group
+euphemism|a mild word used in place of a harsh one
+exacerbate|to make a problem worse
+exemplary|serving as a perfect example
+exonerate|to declare free from blame
+expedite|to make something happen sooner
+extol|to praise enthusiastically
+extraneous|irrelevant to the matter at hand
+facetious|treating serious issues with inappropriate humour
+fallacy|a mistaken belief
+feasible|possible to do
+fervent|having intense passion
+foster|to encourage the development of
+frugal|economical with money or food
+futile|incapable of producing any useful result
+garrulous|excessively talkative
+gregarious|fond of company; sociable
+hedonism|the pursuit of pleasure as life’s main goal
+heresy|a belief contrary to accepted doctrine
+hierarchy|a system of ranking people or things
+hypocrisy|claiming standards one does not follow
+hypothesis|a proposed explanation to be tested
+idiosyncrasy|a peculiar habit of an individual
+impartial|treating all sides equally
+impeccable|without any faults
+impetuous|acting quickly without thought
+implicit|suggested but not directly expressed
+inadvertent|not intentional
+incessant|continuing without pause
+incisive|intelligently analytical and sharp
+indifferent|having no interest or concern
+indigenous|originating naturally in a place
+indomitable|impossible to defeat
+ineffable|too great to be described in words
+inevitable|certain to happen
+infamous|well known for something bad
+ingenious|clever, original and inventive
+inherent|existing as a natural, permanent part of something
+insatiable|impossible to satisfy
+insipid|lacking flavour or interest
+integrity|the quality of being honest and moral
+intricate|very complicated and detailed
+inundate|to overwhelm with things to deal with
+irascible|easily made angry
+jeopardize|to put into danger
+judicious|showing good judgement
+juxtapose|to place side by side for contrast
+kinetic|relating to motion
+lament|to express sorrow
+lethargic|sluggish and lacking energy
+lucid|clearly expressed and easy to understand
+lucrative|producing a great deal of profit
+magnanimous|generous or forgiving towards a rival
+malevolent|wishing harm to others
+malleable|easily shaped or influenced
+mandatory|required by rules
+meander|to follow a winding course
+mediocre|of only average quality
+melancholy|a deep, long-lasting sadness
+meticulous|showing great attention to detail
+myriad|a countless number
+naive|lacking experience and judgement
+nefarious|wicked or criminal
+negligent|failing to take proper care
+nostalgia|sentimental longing for the past
+novice|a beginner
+obfuscate|to make deliberately unclear
+oblivious|not aware of what is happening
+obsequious|excessively eager to please
+obsolete|no longer produced or used; out of date
+ominous|giving the impression that something bad will happen
+opaque|not able to be seen through
+ostentatious|showy in a way meant to impress
+ostracize|to exclude from a group
+palpable|so intense it can almost be touched
+paradox|a statement that seems to contradict itself
+partisan|strongly supporting a party or cause
+pedantic|overly concerned with minor rules and details
+peripheral|of secondary importance; at the edge
+perseverance|continued effort despite difficulty
+pertinent|relevant to a particular matter
+philanthropy|donating money to good causes
+pious|devoutly religious
+plausible|seeming reasonable or probable
+pragmatic|dealing with things sensibly and realistically
+precarious|dangerously unstable
+precocious|showing advanced abilities at an early age
+prejudice|a preconceived opinion not based on reason
+pristine|in its original, perfect condition
+procrastinate|to keep delaying something that should be done
+profound|very great or intense; deep
+prolific|producing many works or results
+propensity|a natural tendency to behave a certain way
+proximity|nearness in space or time
+punctual|happening or arriving at the agreed time
+quell|to put an end to, usually by force
+querulous|complaining in a whining way
+ratify|to give formal consent to an agreement
+recalcitrant|uncooperative towards authority
+reclusive|avoiding the company of others
+redundant|more than is needed; superfluous
+refute|to prove a statement wrong
+relinquish|to give up willingly
+remorse|deep regret for a wrong committed
+renovate|to restore to good condition
+resilient|able to recover quickly from difficulties
+reticent|not revealing one’s thoughts readily
+robust|strong and healthy
+sanguine|optimistic in a bad situation
+scrutinize|to examine closely
+serendipity|finding good things by chance
+skeptical|not easily convinced
+solace|comfort in sorrow
+spurious|false, though seeming genuine
+squander|to waste in a reckless way
+stagnant|not flowing or developing
+stoic|enduring hardship without complaint
+subtle|delicate and hard to notice
+tangible|perceptible by touch; real
+tedious|too long, slow or dull
+temperate|mild or moderate
+tenuous|very weak or slight
+trepidation|fear about something that may happen
+trivial|of little importance
+ubiquitous|present everywhere
+unprecedented|never done or known before
+utilitarian|designed to be useful rather than attractive
+valiant|showing courage
+veracity|truthfulness
+vex|to annoy or worry
+vicarious|experienced through another person
+vigilant|keeping careful watch for danger
+vindictive|wanting revenge
+virtuoso|a person highly skilled in music or art
+whimsical|playful and fanciful
+zenith|the highest point
+accumulate|to gather together over time
+adjacent|next to or adjoining
+advocate|to publicly support
+allocate|to distribute for a particular purpose
+anticipate|to expect or predict
+benchmark|a standard used for comparison
+collaborate|to work jointly with others
+compel|to force someone to do something
+comprehensive|including all or nearly all elements
+concede|to admit something is true after first denying it
+convene|to come together for a meeting
+curtail|to reduce or restrict
+deduce|to reach a conclusion by reasoning
+deviate|to depart from an established course
+disclose|to make known
+eminent|famous and respected in a field
+entail|to involve as a necessary part
+evoke|to bring a feeling or memory to mind
+explicit|stated clearly and in detail
+fluctuate|to rise and fall irregularly
+fragile|easily broken
+hinder|to create difficulties that slow progress
+imminent|about to happen
+implement|to put a plan into effect
+incentive|something that motivates
+integrate|to combine one thing with another into a whole
+intermittent|stopping and starting at intervals
+lenient|merciful or tolerant in punishment
+liaison|communication between groups
+nuance|a subtle difference in meaning
+optimal|best or most favourable
+paramount|more important than anything else
+plagiarism|passing off another’s work as one’s own
+precede|to come before
+preliminary|coming before the main part
+procure|to obtain with care or effort
+prohibit|to formally forbid
+reciprocate|to respond with a similar action
+rectify|to put right; correct
+reluctant|unwilling and hesitant
+retaliate|to make an attack in return
+retrospect|a review of past events
+simulate|to create a model of a real situation
+stipulate|to demand as part of an agreement
+supersede|to take the place of
+susceptible|likely to be affected by something
+sustain|to keep going over time
+tentative|not certain or fixed
+transparent|easy to see through; open
+undermine|to weaken gradually or secretly
+uphold|to confirm or support a decision
+versatile|able to adapt to many functions
+yield|to produce or provide a crop or result
+bureaucracy|a system run by officials and rules
+camaraderie|trust and friendship among a group
+charisma|compelling charm that inspires others
+debacle|a sudden and humiliating failure
+dilemma|a choice between two difficult options
+dexterity|skill in performing tasks with the hands
+entrepreneur|a person who sets up businesses
+gratitude|the quality of being thankful
+hubris|excessive pride or self-confidence
+irony|saying the opposite of what one means for effect
+jargon|special words used by a profession
+labyrinth|a complicated maze
+mentor|an experienced and trusted adviser
+metaphor|describing something as if it were something else
+nemesis|a long-standing rival or enemy
+oasis|a fertile spot in a desert
+panacea|a solution for all problems
+protagonist|the main character in a story
+quarantine|isolation to prevent the spread of disease
+sabotage|to deliberately destroy or obstruct
+satire|the use of humour to criticise
+scapegoat|a person blamed for the wrongs of others
+stamina|the ability to sustain long effort
+stereotype|an oversimplified fixed idea about a group
+synergy|a combined effect greater than the separate parts
+utopia|an imagined perfect place
+verdict|a decision on an issue in court
+vocation|a strong feeling of suitability for a career
+wanderlust|a strong desire to travel
+agile|able to move quickly and easily
+bewildered|completely confused
+cumbersome|large and difficult to carry
+docile|ready to accept control; easily managed
+eccentric|unconventional and slightly strange
+frivolous|not having any serious purpose
+hilarious|extremely amusing
+humble|having a modest view of one’s importance
+lofty|of imposing height
+mellow|soft, rich and smooth
+obnoxious|extremely unpleasant
+quaint|attractively unusual or old-fashioned
+rustic|relating to the countryside
+serene|calm and peaceful
+sombre|dark and serious in mood
+steadfast|resolutely firm and loyal
+stern|serious and strict
+turbulent|full of conflict or disorder
+unscathed|without suffering any injury
+vivid|producing powerful, clear images
+wholesome|good for health and well-being`;
+
+const EN_IDIOMS = `a blessing in disguise|something good that seemed bad at first
+a dime a dozen|very common and of little value
+a piece of cake|very easy to do
+cost an arm and a leg|to be very expensive
+add fuel to the fire|to make a bad situation worse
+at the drop of a hat|immediately, without hesitation
+back to square one|starting again from the beginning
+barking up the wrong tree|looking in the wrong place or blaming the wrong person
+beat around the bush|to avoid saying something directly
+bite off more than you can chew|to take on more than you can manage
+bite the bullet|to face a painful situation bravely
+break the ice|to relieve tension and start a conversation
+burn the midnight oil|to work late into the night
+by the skin of your teeth|only just; narrowly
+call it a day|to stop working on something for now
+cry over spilt milk|to be upset about something that cannot be changed
+cut corners|to do something cheaply or badly to save time
+play devil’s advocate|to argue the opposite side for the sake of argument
+down to earth|practical and realistic
+every cloud has a silver lining|there is something good in every bad situation
+get cold feet|to lose courage and want to back out
+get out of hand|to become out of control
+give someone the cold shoulder|to deliberately ignore someone
+go the extra mile|to make more effort than expected
+hit the nail on the head|to describe exactly what is causing a problem
+hit the sack|to go to bed
+in hot water|in trouble
+raining cats and dogs|raining very heavily
+jump on the bandwagon|to join a popular trend
+keep your chin up|to stay cheerful in difficulty
+kill two birds with one stone|to achieve two things with one action
+let the cat out of the bag|to reveal a secret by mistake
+miss the boat|to lose an opportunity by being too slow
+not my cup of tea|not something I like
+on cloud nine|extremely happy
+once in a blue moon|very rarely
+out of the blue|unexpectedly
+pull someone’s leg|to joke by telling someone something untrue
+see eye to eye|to agree completely
+sit on the fence|to avoid choosing a side
+take it with a pinch of salt|to not fully believe something
+the ball is in your court|it is your decision or turn to act
+the best of both worlds|the advantages of two different things at once
+the last straw|the final problem that makes a situation unbearable
+throw in the towel|to give up
+time flies|time passes quickly
+under the weather|feeling ill
+when pigs fly|something that will never happen
+don’t judge a book by its cover|don’t judge by appearance alone
+actions speak louder than words|what you do matters more than what you say
+break a leg|good luck, especially before a performance
+cut to the chase|to get to the point
+hang in there|don’t give up
+let sleeping dogs lie|avoid stirring up old problems
+on thin ice|in a risky situation
+a penny for your thoughts|asking what someone is thinking
+the elephant in the room|an obvious problem that no one mentions
+caught red-handed|caught in the act of doing something wrong
+cool as a cucumber|very calm under pressure
+face the music|to accept the consequences of your actions
+get the ball rolling|to start something
+have a chip on your shoulder|to hold a grudge or feel resentful
+in the same boat|in the same difficult situation as others
+keep an eye on|to watch carefully
+leave no stone unturned|to try every possible way
+make ends meet|to have just enough money to live
+no pain, no gain|you must suffer or work hard to achieve something
+put all your eggs in one basket|to risk everything on a single plan
+rule of thumb|a practical rough guide
+steal someone’s thunder|to take attention or credit from someone
+the tip of the iceberg|a small visible part of a much bigger problem
+through thick and thin|in good times and bad
+be all ears|to listen eagerly
+cost peanuts|to be very cheap
+have a sweet tooth|to love sugary food
+play it by ear|to decide as you go rather than plan
+ring a bell|to sound familiar
+turn a blind eye|to pretend not to notice
+up in the air|uncertain or undecided
+water under the bridge|past problems that are now forgotten
+a hot potato|a controversial issue that is hard to handle
+a storm in a teacup|a lot of fuss about something small
+the apple of my eye|someone very precious to me
+beat a dead horse|to waste effort on something already settled
+bend over backwards|to try very hard to help
+bite your tongue|to stop yourself from speaking
+bury the hatchet|to make peace after a quarrel
+by the book|following the rules exactly
+call the shots|to be in charge
+cat got your tongue|why aren’t you speaking?
+a change of heart|a change in opinion or feeling
+a chip off the old block|a child who is like their parent
+come rain or shine|whatever happens
+cut someone some slack|to be less critical of someone
+draw the line|to set a limit
+drop someone a line|to write to someone
+easy come, easy go|money gained easily is lost easily
+a fish out of water|someone uncomfortable in an unfamiliar situation
+get your act together|to start behaving in a more organised way
+give someone the benefit of the doubt|to believe someone without proof
+go down in flames|to fail spectacularly
+hit the road|to set off on a journey
+hold your horses|wait a moment; be patient
+in a nutshell|in summary
+it takes two to tango|both people involved are responsible
+know the ropes|to understand how something is done
+let off steam|to release strong emotion or energy
+lose your touch|to lose an ability you once had
+method in the madness|a purpose behind seemingly strange behaviour
+nip it in the bud|to stop a problem early
+off the hook|no longer in trouble or obliged
+on the ball|alert and quick to understand
+out of the woods|out of danger
+pull yourself together|to calm down and regain control
+read between the lines|to find a hidden meaning
+rock the boat|to cause trouble by challenging the situation
+save for a rainy day|to keep money for an emergency
+see the light|to finally understand
+sleep on it|to delay a decision until the next day
+speak of the devil|said when someone appears just as you mention them
+take the bull by the horns|to deal with a problem directly
+the whole nine yards|everything, all the way
+throw caution to the wind|to take a big risk
+tie the knot|to get married
+twist someone’s arm|to persuade someone to do something
+under the table|done secretly, often illegally
+a wild goose chase|a pointless search
+wrap your head around|to understand something complicated
+your guess is as good as mine|I don’t know either
+a drop in the ocean|a very small amount compared with what is needed
+against the clock|rushing to meet a deadline
+an early bird|someone who gets up or arrives early
+at the eleventh hour|at the last possible moment
+behind someone’s back|secretly, without their knowledge
+below the belt|unfair
+born with a silver spoon in your mouth|born into a rich family
+butterflies in your stomach|a nervous, fluttery feeling
+clear the air|to resolve misunderstandings
+cross that bridge when you come to it|to deal with a problem only when it happens
+a taste of your own medicine|being treated the way you treat others
+give someone a hand|to help someone
+go cold turkey|to stop a habit suddenly
+green with envy|very jealous
+have your hands full|to be very busy
+head over heels|deeply in love
+jump the gun|to act too soon
+keep your fingers crossed|to hope for good luck
+let your hair down|to relax and enjoy yourself
+a long shot|something unlikely to succeed
+out of the loop|not informed
+over my dead body|I will never allow it
+pass the buck|to shift responsibility to someone else
+pie in the sky|an unrealistic hope
+put your foot in your mouth|to say something embarrassing
+raise the bar|to set a higher standard
+sell like hot cakes|to sell quickly in large amounts
+the short end of the stick|the worse part of a deal
+a skeleton in the closet|a hidden shameful secret
+smell a rat|to suspect something is wrong
+take a rain check|to postpone an invitation
+the icing on the cake|something extra that makes a good thing better
+bring home the bacon|to earn money for the family
+burn your bridges|to destroy relationships permanently
+get the sack|to be fired from a job
+have second thoughts|to doubt a decision
+keep a low profile|to avoid attention
+put your feet up|to rest
+see red|to become very angry
+talk shop|to talk about work in a social setting
+think outside the box|to think creatively
+up to scratch|good enough
+weather the storm|to survive a difficult period
+a fly on the wall|an unseen observer
+a slap on the wrist|a mild punishment
+all bark and no bite|threatening but not really dangerous
+a ballpark figure|a rough estimate
+feel blue|to feel sad
+go Dutch|to share the cost equally
+in the red|in debt
+in the black|making a profit
+a jack of all trades|someone with many skills but no mastery
+red tape|excessive bureaucratic rules
+the spitting image|an exact likeness
+a stab in the back|a betrayal
+the black sheep|a family member seen as a disgrace
+a white lie|a harmless lie told to avoid hurting someone
+a golden handshake|a large payment on leaving a job
+a red-letter day|a memorable, important day
+a white elephant|a costly possession that is useless`;
+
+const EN_SYN = `begin|commence
+buy|purchase
+help|assist
+show|demonstrate
+try|attempt
+need|require
+get|obtain
+enough|sufficient
+ask|inquire
+answer|respond
+often|frequently
+maybe|perhaps
+big|enormous
+small|tiny
+fast|rapid
+hard|difficult
+easy|simple
+happy|cheerful
+sad|sorrowful
+angry|furious
+smart|intelligent
+brave|courageous
+rich|wealthy
+poor|impoverished
+old|ancient
+funny|humorous
+quiet|silent
+loud|noisy
+dirty|filthy
+strong|powerful
+weak|feeble
+rude|impolite
+honest|truthful
+lazy|idle
+tired|exhausted
+scared|frightened
+beautiful|gorgeous
+ugly|hideous
+important|significant
+strange|peculiar
+correct|accurate
+safe|secure
+dangerous|hazardous
+sure|certain
+calm|tranquil
+famous|renowned
+thin|slender
+house|residence
+job|occupation
+car|automobile
+child|youngster
+friend|companion
+mistake|error
+idea|notion
+gift|present
+trip|journey
+fight|battle
+choose|select
+keep|retain
+speak|talk
+see|observe
+think|consider
+hide|conceal
+leave|depart
+destroy|demolish
+build|construct
+fix|repair
+change|alter
+decrease|reduce
+allow|permit
+stop|halt
+love|adore
+hate|detest
+want|desire
+shout|yell
+walk|stroll
+run|sprint
+jump|leap
+cry|weep
+eat|consume
+fair|just
+whole|entire
+part|portion
+usual|typical
+rare|uncommon
+near|close
+far|distant`;
+
+const EN_ANT = `accept|reject
+add|subtract
+advance|retreat
+alive|dead
+ancient|modern
+arrive|depart
+asleep|awake
+attack|defend
+borrow|lend
+bottom|top
+brave|cowardly
+broad|narrow
+cheap|expensive
+clever|foolish
+hot|cold
+complex|simple
+conceal|reveal
+create|destroy
+deep|shallow
+dry|wet
+early|late
+empty|full
+enemy|friend
+entrance|exit
+even|odd
+fail|succeed
+float|sink
+forget|remember
+generous|stingy
+guilty|innocent
+happy|sad
+hard|soft
+heavy|light
+horizontal|vertical
+humble|arrogant
+include|exclude
+increase|decrease
+inferior|superior
+interior|exterior
+junior|senior
+lazy|hard-working
+loose|tight
+loud|quiet
+major|minor
+maximum|minimum
+mature|childish
+natural|artificial
+obey|disobey
+optimist|pessimist
+ordinary|extraordinary
+permanent|temporary
+polite|rude
+positive|negative
+private|public
+profit|loss
+question|answer
+rare|common
+rough|smooth
+rural|urban
+sharp|blunt
+spend|save
+strong|weak
+tame|wild
+thick|thin
+transparent|opaque
+true|false
+visible|invisible
+voluntary|compulsory
+ascend|descend
+minority|majority
+praise|criticise
+import|export
+inhale|exhale
+plural|singular
+encourage|discourage
+absent|present
+capture|release
+combine|separate
+dawn|dusk
+hero|villain
+knowledge|ignorance
+liquid|solid
+mercy|cruelty
+multiply|divide
+peace|war
+stale|fresh
+tragedy|comedy`;
+
+const EN_PHRASAL = `break down|to stop working because of a fault
+bring up|to mention a topic
+call off|to cancel
+carry on|to continue
+count on|to rely on
+cut down on|to reduce the amount of
+figure out|to solve or understand a problem
+fill in|to complete a form
+get along with|to have a good relationship with
+get over|to recover from
+give up|to stop trying
+hand in|to submit work
+hold on|to wait a moment
+keep up with|to stay at the same level as
+look after|to take care of
+look forward to|to be excited about something in the future
+look into|to investigate
+look up|to find a word or fact in a dictionary or reference
+make up|to invent a story or excuse
+pass away|to die
+pick up|to collect someone or something
+point out|to draw attention to
+put off|to postpone
+put up with|to tolerate
+run into|to meet someone unexpectedly
+run out of|to have no more of
+set up|to establish or arrange
+show off|to boast or display proudly
+take after|to resemble an older relative
+take off|(of a plane) to leave the ground
+turn down|to refuse an offer
+turn up|to arrive or appear
+wake up|to stop sleeping
+work out|to exercise to get fit
+back up|to make a copy of data
+blow up|to explode
+break up|to end a relationship
+calm down|to become less agitated
+catch up|to reach someone who is ahead
+check in|to register at a hotel or airport
+cheer up|to become happier
+deal with|to handle a problem
+drop out|to leave school or a course before finishing
+fall apart|to break into pieces
+find out|to learn a fact
+get away with|to escape punishment
+get rid of|to throw away or remove
+give in|to finally agree after resisting
+go through|to experience something difficult
+grow up|to become an adult
+hang up|to end a phone call
+look down on|to think you are better than someone
+look up to|to admire and respect
+make out|to see or hear with difficulty
+mix up|to confuse one thing with another
+put out|to extinguish a fire
+set off|to start a journey
+stand for|to represent (of letters or a symbol)
+stand out|to be easily noticed
+take over|to gain control of
+take up|to start a new hobby
+tell off|to scold
+think over|to consider carefully
+try on|to put on clothes to test the fit
+turn off|to switch off a light or device
+wear out|to become damaged through use
+break into|to enter by force
+bring about|to cause to happen
+call back|to return a phone call
+come up with|to think of an idea
+cross out|to draw a line through words
+do without|to manage without something
+fall behind|to fail to keep up
+get by|to manage with difficulty
+go over|to review carefully
+hold up|to delay
+let down|to disappoint
+look out|to be careful
+pay back|to return money owed
+run away|to escape by running
+take back|to withdraw something you said
+turn into|to become or change into
+wipe out|to destroy completely
+come down with|to become ill with
+dress up|to wear smart or special clothes
+end up|to finally be in a place or situation
+put away|to put something where it belongs
+fill up|to make completely full`;
+
+// correct|wrong|wrong|wrong
+const EN_SPELL = `accommodate|acommodate|accomodate|acomodate
+achieve|acheive|achive|acheeve
+across|accross|acros|accros
+address|adress|addres|adresss
+argument|arguement|argumant|arguemant
+beginning|begining|beggining|beginnig
+believe|beleive|belive|beleeve
+business|buisness|bussiness|busness
+calendar|calender|calandar|callendar
+cemetery|cemetary|cematery|semetery
+committee|comittee|commitee|committe
+conscience|concience|conscence|consience
+conscious|concious|consious|conscous
+definitely|definately|definitly|defenitely
+disappear|dissapear|disapear|dissappear
+embarrass|embarass|embarras|embbarass
+environment|enviroment|envirnment|enviornment
+existence|existance|exsistence|existense
+familiar|familar|fimiliar|familliar
+February|Febuary|Febrary|Feburary
+foreign|foriegn|forein|foreighn
+government|goverment|govermant|govenment
+grammar|grammer|gramar|grammmar
+guarantee|guarentee|garantee|guarante
+harass|harrass|harras|harrasss
+immediately|immediatly|imediately|immedietly
+independent|independant|indepedent|independint
+knowledge|knowlege|knowledg|nowledge
+library|libary|liberry|librery
+maintenance|maintainance|maintenence|maintanance
+millennium|millenium|milennium|millenniun
+mischievous|mischievious|mischevous|mischivous
+necessary|neccessary|necessery|neccesary
+noticeable|noticable|noticible|notecable
+occasion|occassion|ocasion|ocassion
+occurred|occured|ocurred|occurrd
+parliament|parliment|parlament|parlaiment
+possession|posession|possesion|posesion
+privilege|priviledge|privelege|privilige
+pronunciation|pronounciation|pronunciaton|prononciation
+publicly|publically|publicaly|publicley
+receive|recieve|receeve|receve
+recommend|reccommend|recomend|reccomend
+referred|refered|referrd|reffered
+relevant|relevent|revelant|relavent
+rhythm|rythm|rhythym|rythym
+schedule|schedual|scedule|shedule
+separate|seperate|separete|seperete
+successful|succesful|successfull|sucessful
+surprise|suprise|surprize|surprice
+tomorrow|tommorow|tomorow|tommorrow
+truly|truely|truley|trully
+until|untill|untile|untl
+weird|wierd|weerd|wiered
+which|wich|whitch|whihc
+writing|writting|wrighting|writeing
+vacuum|vaccum|vacum|vaccuum
+questionnaire|questionaire|questionnair|questionairre
+restaurant|restaraunt|resturant|restaurent
+colleague|collegue|colleage|coleague
+especially|especialy|expecially|espesially
+exaggerate|exagerate|exxagerate|exaggarate
+height|heighth|hieght|hight
+interrupt|interupt|inturrupt|interrup
+medieval|medievel|mideval|medeival
+occurrence|occurence|occurrance|ocurrence
+persistent|persistant|persistint|presistent
+playwright|playwrite|playright|plaiwright
+recede|receed|reccede|resede
+siege|seige|seege|siedge
+threshold|threshhold|treshold|threshould
+twelfth|twelth|twelvth|twelfeth
+unnecessary|unneccessary|unecessary|unnecesary
+Wednesday|Wensday|Wednsday|Wedensday`;
+
+// base|past simple|past participle
+const EN_VERBS = `become|became|become
+begin|began|begun
+bite|bit|bitten
+blow|blew|blown
+break|broke|broken
+bring|brought|brought
+build|built|built
+buy|bought|bought
+catch|caught|caught
+choose|chose|chosen
+come|came|come
+do|did|done
+draw|drew|drawn
+drink|drank|drunk
+drive|drove|driven
+eat|ate|eaten
+fall|fell|fallen
+feel|felt|felt
+fight|fought|fought
+find|found|found
+fly|flew|flown
+forget|forgot|forgotten
+forgive|forgave|forgiven
+freeze|froze|frozen
+give|gave|given
+go|went|gone
+grow|grew|grown
+hide|hid|hidden
+hold|held|held
+keep|kept|kept
+know|knew|known
+lead|led|led
+leave|left|left
+lend|lent|lent
+lose|lost|lost
+mean|meant|meant
+meet|met|met
+pay|paid|paid
+ride|rode|ridden
+ring|rang|rung
+rise|rose|risen
+run|ran|run
+say|said|said
+see|saw|seen
+seek|sought|sought
+sell|sold|sold
+send|sent|sent
+shake|shook|shaken
+sing|sang|sung
+sink|sank|sunk
+sit|sat|sat
+sleep|slept|slept
+speak|spoke|spoken
+spend|spent|spent
+stand|stood|stood
+steal|stole|stolen
+sting|stung|stung
+swear|swore|sworn
+swim|swam|swum
+take|took|taken
+teach|taught|taught
+tear|tore|torn
+tell|told|told
+think|thought|thought
+throw|threw|thrown
+understand|understood|understood
+wake|woke|woken
+wear|wore|worn
+weep|wept|wept
+win|won|won
+write|wrote|written
+bend|bent|bent
+bleed|bled|bled
+dig|dug|dug
+feed|fed|fed
+flee|fled|fled
+slide|slid|slid
+sweep|swept|swept
+swing|swung|swung
+tread|trod|trodden`;
+
+// singular|plural|wrong|wrong|wrong
+const EN_PLURALS = `child|children|childs|childrens|childes
+mouse|mice|mouses|mices|meese
+goose|geese|gooses|geeses|goosen
+foot|feet|foots|feets|footen
+tooth|teeth|tooths|teeths|toothes
+man|men|mans|mens|manes
+woman|women|womans|womens|womenes
+ox|oxen|oxes|oxs|oxens
+nucleus|nuclei|nucleuss|nucleis|nucleii
+crisis|crises|crisises|crisiss|crisies
+analysis|analyses|analysises|analysiss|analysies
+thesis|theses|thesises|thesiss|thesies
+phenomenon|phenomena|phenomenons|phenomenas|phenomenae
+criterion|criteria|criterions|criterias|criteriae
+bacterium|bacteria|bacteriums|bacterias|bacteriae
+axis|axes|axises|axiss|axii
+sheep|sheep|sheeps|sheepes|sheepen
+deer|deer|deers|deeres|deeren
+series|series|serieses|serie|seriess
+species|species|specieses|specii|speciess
+aircraft|aircraft|aircrafts|aircraftes|aircrafti
+knife|knives|knifes|knifves|knive
+wife|wives|wifes|wifves|wive
+wolf|wolves|wolfs|wolfes|wolvs
+half|halves|halfs|halfes|halvs
+loaf|loaves|loafs|loafes|loavs
+shelf|shelves|shelfs|shelfes|shelvs
+potato|potatoes|potatos|potatoe|potatoess
+tomato|tomatoes|tomatos|tomatoe|tomatoess
+echo|echoes|echos|echoe|echoess
+photo|photos|photoes|photoe|photose
+piano|pianos|pianoes|pianoe|pianose
+city|cities|citys|cityes|citis
+baby|babies|babys|babyes|babis
+day|days|daies|dayes|daes
+box|boxes|boxs|boxen|boxies
+church|churches|churchs|churchies|churchen
+quiz|quizzes|quizes|quizs|quizies
+life|lives|lifes|lifves|livs
+louse|lice|louses|lices|leese
+alumnus|alumni|alumnuses|alumnis|alumnii
+oasis|oases|oasises|oasiss|oasies
+diagnosis|diagnoses|diagnosises|diagnosiss|diagnosies`;
+
+const EN_GROUPS = `lions|a pride
+crows|a murder
+wolves|a pack
+bees|a swarm
+cattle|a herd
+geese on the ground|a gaggle
+owls|a parliament
+whales|a pod
+puppies born together|a litter
+ships|a fleet
+hyenas|a cackle
+flamingos|a flamboyance
+jellyfish|a smack
+kangaroos|a mob
+monkeys|a troop
+rhinos|a crash
+zebras|a dazzle
+ravens|an unkindness
+larks|an exaltation
+camels travelling together|a caravan
+foxes|a skulk
+cats|a clowder
+ferrets|a business
+giraffes|a tower
+porcupines|a prickle
+sharks|a shiver
+toads|a knot
+apes|a shrewdness`;
+
+const EN_ROOTS = `anti-|against
+auto-|self
+bi-|two
+bio-|life
+chrono-|time
+circum-|around
+geo-|earth
+hydro-|water
+inter-|between
+intra-|within
+micro-|small
+mis-|wrongly
+mono-|one
+multi-|many
+neo-|new
+omni-|all
+post-|after
+pre-|before
+pseudo-|false
+re-|again
+semi-|half
+sub-|under
+super-|above or beyond
+tele-|far
+thermo-|heat
+trans-|across
+tri-|three
+-ology|the study of
+-phobia|an irrational fear of
+-cide|killing
+phil-|love
+photo-|light
+phon-|sound
+-graph|writing or recording
+-less|without
+-ful|full of
+mal-|bad or badly
+bene-|good or well`;
+
+function english() {
+  const b = builder("english", 5000);
+  const { r, pick, sample, add, match } = b;
+  const rows = s => s.trim().split("\n").map(l => l.split("|").map(x => x.trim()));
+  const vocab = rows(EN_VOCAB), idioms = rows(EN_IDIOMS), syn = rows(EN_SYN), ant = rows(EN_ANT),
+    phrasal = rows(EN_PHRASAL), spell = rows(EN_SPELL), verbs = rows(EN_VERBS), plurals = rows(EN_PLURALS),
+    grp = rows(EN_GROUPS), roots = rows(EN_ROOTS);
+  const q = s => "“" + s + "”";
+  // pairs that are close enough in meaning that they must never sit in the same question
+  const CLASH = [["quiet", "tranquil"], ["calm", "silent"], ["small", "slender"], ["thin", "tiny"], ["attack", "retreat"],
+    ["loud", "soft"], ["hard", "simple"], ["mature", "foolish"], ["clever", "childish"], ["rough", "soft"], ["thick", "narrow"], ["broad", "thin"]];
+  const clash = (a, b2) => CLASH.some(([x, y]) => (x === a && y === b2) || (x === b2 && y === a));
+  // a random row, 3 other answers from the same list; stems is one function or several
+  function gen(list, stems, xi, yi, extraOk) {
+    xi = xi || 0; yi = yi === undefined ? 1 : yi;
+    return () => {
+      const row = pick(list), x = row[xi], y = row[yi];
+      const others = list.filter(o => o !== row && o[yi] !== y && o[xi] !== x && !clash(x, o[yi]) && (!extraOk || extraOk(row, o)));
+      if (others.length < 3) return false;
+      const stem = Array.isArray(stems) ? pick(stems) : stems;
+      return add(stem(x, y), [y], sample(others, 3).map(o => o[yi]));
+    };
+  }
+  const gens = [];
+  const push = (n, g) => { for (let i = 0; i < n; i++) gens.push(g); };
+
+  // vocabulary
+  push(3, gen(vocab, [w => "What does " + q(w) + " mean?", w => q(cap(w)) + " most nearly means:", w => "Choose the best definition of " + q(w) + "."]));
+  push(3, gen(vocab, [d => "Which word means " + q(d) + "?", d => "Which word matches this definition: " + d + "?"], 1, 0));
+  match(vocab);
+
+  // idioms
+  push(2, gen(idioms, [i => "What does the idiom " + q(i) + " mean?", i => "In everyday English, what does " + q(i) + " mean?"]));
+  push(2, gen(idioms, [m => "Which idiom means " + q(m) + "?", m => "Which expression would you use to say " + q(m) + "?"], 1, 0));
+
+  // complete the idiom (last word blanked)
+  const tails = uniq(idioms.map(i => i[0].split(" ").pop()).filter(w => w.length >= 4));
+  push(2, () => {
+    const i = pick(idioms), words = i[0].split(" "), last = words.pop();
+    if (last.length < 4 || words.length < 2) return false;
+    const wrong = sample(tails.filter(t => t !== last), 3);
+    return add("Complete the idiom: " + q(words.join(" ") + " ___"), [last], wrong);
+  });
+
+  // synonyms and antonyms
+  gens.push(gen(syn, [w => "Which word is closest in meaning to " + q(w) + "?", w => "Which word is a synonym of " + q(w) + "?"]));
+  gens.push(gen(syn, [w => "Which word is closest in meaning to " + q(w) + "?", w => "Which word is a synonym of " + q(w) + "?"], 1, 0));
+  gens.push(gen(ant, [w => "What is the opposite of " + q(w) + "?", w => "Which word is an antonym of " + q(w) + "?"]));
+  gens.push(gen(ant, [w => "What is the opposite of " + q(w) + "?", w => "Which word is an antonym of " + q(w) + "?"], 1, 0));
+
+  // phrasal verbs
+  gens.push(gen(phrasal, [p => "What does the phrasal verb " + q(p) + " mean?", p => "Which meaning fits " + q(p) + "?"]));
+  gens.push(gen(phrasal, m => "Which phrasal verb means " + q(m) + "?", 1, 0));
+
+
+  // spelling
+  gens.push(() => { const s = pick(spell); return add(pick(["Which spelling is correct?", "Choose the correctly spelled word.", "Which word is spelled correctly?"]), [s[0]], s.slice(1)); });
+  gens.push(() => {
+    const s = pick(spell), ok = sample(spell.filter(o => o !== s), 3).map(o => o[0]);
+    return add(pick(["Which word is spelled incorrectly?", "Spot the spelling mistake: which word is wrong?"]), [pick(s.slice(1))], ok);
+  });
+
+  // irregular verbs
+  const ed = w => w + (w.endsWith("e") ? "d" : "ed");
+  const wrongForms = (v, correct) => uniq([v[0], ed(v[0]), v[1], v[2], ed(v[1]), v[0] + "en", v[1] + "en"]).filter(w => w !== correct);
+  const verbQ = (idx, stems) => () => {
+    const v = pick(verbs), c = v[idx], w = wrongForms(v, c);
+    if (w.length < 3) return false;
+    return add(pick(stems)(v[0]), [c], sample(w, 3));
+  };
+  const SUBJ = [["I", "have"], ["you", "have"], ["we", "have"], ["they", "have"], ["she", "has"], ["he", "has"], ["my brother", "has"], ["our team", "has"]];
+  const TIME = ["Yesterday", "Last week", "Two days ago", "Last night", "In 2019"];
+  push(2, verbQ(1, [v => "What is the past tense of " + q(v) + "?", v => "Simple past of " + q(v) + ":",
+    v => { const s = pick(SUBJ)[0]; return "Complete with " + q(v) + ": “" + pick(TIME) + ", " + s + " ___ …”"; }]));
+  push(2, verbQ(2, [v => "What is the past participle of " + q(v) + "?",
+    v => { const s = pick(SUBJ); return "Complete with " + q(v) + ": “" + cap(s[0]) + " " + s[1] + " already ___ …”"; },
+    v => { const s = pick(SUBJ)[0]; return "Complete with " + q(v) + ": “By then, " + s + " had ___ …”"; }]));
+
+  // plurals
+  gens.push(() => { const p = pick(plurals); return add(pick(["What is the plural of " + q(p[0]) + "?", "Choose the correct plural of " + q(p[0]) + "."]), [p[1]], p.slice(2)); });
+
+  // collective nouns (generic words like “a herd” fit many animals, so they are never offered as wrong answers)
+  const GENERIC = ["a herd", "a troop", "a pack", "a swarm", "a pod", "a mob", "a litter"];
+  gens.push(gen(grp, [a => "What is a group of " + a + " called?", a => "Fill the gap: " + q("___ of " + a)], 0, 1, (row, o) => !GENERIC.includes(o[1])));
+  gens.push(gen(grp.filter(g => !GENERIC.includes(g[1])), n => cap(n) + " is a group of which animals?", 1, 0));
+
+  // prefixes and suffixes
+  const kind = a => a.startsWith("-") ? "suffix" : "prefix";
+  gens.push(gen(roots, a => "What does the " + kind(a) + " " + q(a) + " mean?"));
+  gens.push(gen(roots, m => "Which prefix or suffix means " + q(m) + "?", 1, 0));
+  match(roots);
+
+  b.fill(gens);
+  return b.items;
+}
+
 /* ---------- categories (order = order on the setup screen) ---------- */
 const CATS = [
   { id: "science", name: "Science", color: "#34c759", build: science, icon: '<path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4A1.5 1.5 0 0 0 19 19l-5-10V3"/><path d="M7.5 15h9"/>' },
@@ -1647,7 +2806,8 @@ const CATS = [
   { id: "uae-labour", name: "UAE Labour Law", color: "#3ddbd9", build: uaeLabour, icon: '<path d="M12 3.5v17M7.5 20.5h9M4.5 7h15M12 5l-7.5 2M12 5l7.5 2M4.5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19.5 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/>' },
   { id: "uae-road", name: "UAE Road Laws", color: "#f5a623", build: uaeRoad, icon: '<rect x="8" y="2.5" width="8" height="15" rx="3"/><circle cx="12" cy="6.5" r="1.3"/><circle cx="12" cy="10" r="1.3"/><circle cx="12" cy="13.5" r="1.3"/><path d="M12 17.5v4"/>' },
   { id: "rta-license", name: "RTA Driving License", color: "#00a86b", build: rtaLicense, icon: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M3.8 10.5h6.3M13.9 10.5h6.3M12 14v6.5"/>' },
-  { id: "dha-license", name: "DHA License", color: "#ff6482", build: dhaLicense, icon: '<path d="M6 3.5v5a4 4 0 0 0 8 0v-5"/><path d="M10 12.5v2a4.5 4.5 0 0 0 9 0v-2"/><circle cx="19" cy="10.5" r="2"/>' }
+  { id: "dha-license", name: "DHA License", color: "#ff6482", build: dhaLicense, icon: '<path d="M6 3.5v5a4 4 0 0 0 8 0v-5"/><path d="M10 12.5v2a4.5 4.5 0 0 0 9 0v-2"/><circle cx="19" cy="10.5" r="2"/>' },
+  { id: "english", name: "English", color: "#e8b4ff", build: english, icon: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/><path d="M6.5 8h2.5M15 8h2.5M6.5 11h2.5M15 11h2.5"/>' }
 ];
 
 let cache = null;

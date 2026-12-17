@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="It’s My Turn">
-  <meta name="description" content="A team trivia game show: 52,910 questions across 19 topics, 2 to 6 teams.">
+  <meta name="description" content="A team trivia game show: 57,910 questions across 20 topics, 2 to 6 teams.">
   <title>It’s My Turn</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
@@ -33,6 +33,10 @@
       <span class="brand-name">It’s My Turn</span>
     </div>
     <div class="tools">
+      <button class="icon-btn chat-btn" id="chat-btn" type="button" aria-label="Chat" aria-expanded="false" aria-controls="chat" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8 8 0 0 1-11.6 7.2L4 20l1.3-4.4A8 8 0 1 1 20.5 11.5z"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01"/></svg>
+        <span class="chat-dot" id="chat-dot" hidden></span>
+      </button>
       <button class="icon-btn" id="mute-btn" type="button" aria-pressed="false" aria-label="Sound on">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor"/><path id="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
       </button>
@@ -138,7 +142,7 @@
       <span class="logo big" aria-hidden="true"><img src="icons/logo.png" alt=""></span>
       <h2>It’s My Turn</h2>
       <p class="sub">40 seconds a question. Each team picks its own name, colour and topics, and the first team to play 15 questions ends the game.</p>
-      <div class="stats"><span><b id="bank-total">52,910</b> questions</span><span><b id="topic-total">19</b> topics</span><span><b>40s</b> per question</span></div>
+      <div class="stats"><span><b id="bank-total">57,910</b> questions</span><span><b id="topic-total">20</b> topics</span><span><b>40s</b> per question</span></div>
       <p class="fine disclaimer">Questions are for practice and fun. The UAE law, HR, road, RTA and DHA topics are not official exam material and may be out of date — always check the official sources.</p>
     </div>
 
@@ -216,12 +220,32 @@
 
     <button type="button" class="ghost-btn wide" id="guest-btn">Play as a guest</button>
     <p class="fine" id="auth-note">Guests play right away. Their teams and settings stay on this device only.</p>
-    <p class="fine"><a href="privacy.html">Privacy policy</a> · <span id="app-version">version 6</span></p>
+    <p class="fine"><a href="privacy.html">Privacy policy</a> · <span id="app-version">version 7</span></p>
     <p class="credit">Developed by <b>By3ha</b></p>
   </div>
 </div>
 
 <!-- shown while the saved sign-in is checked -->
+<aside class="chat" id="chat" aria-label="Chat" hidden>
+  <div class="chat-head">
+    <div><b>Chat</b><span>Everyone playing It’s My Turn</span></div>
+    <button class="icon-btn" id="chat-close" type="button" aria-label="Close chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <ol class="chat-list" id="chat-list" role="log" aria-live="polite" aria-label="Messages"></ol>
+  <p class="chat-status" id="chat-status" role="status" hidden></p>
+  <div class="chat-gate" id="chat-gate" hidden>
+    <p>The chat needs an online account. Sign out, then sign in with email, Google or Apple, or continue as a guest while you’re online.</p>
+  </div>
+  <div class="chat-rules" id="chat-rules" hidden>
+    <p><b>Chat rules.</b> Be kind and respectful. No insults, hate, harassment, threats, sexual content, spam or personal details (yours or anyone else’s). Messages that break these rules can be reported and removed, and players who post them can be banned.</p>
+    <button class="primary-btn" id="chat-agree" type="button">I agree</button>
+  </div>
+  <form class="chat-form" id="chat-form" hidden>
+    <input id="chat-input" type="text" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="Message everyone…" aria-label="Message">
+    <button class="primary-btn" id="chat-send" type="submit">Send</button>
+  </form>
+</aside>
+
 <div class="overlay splash" id="splash">
   <div class="splash-inner"><span class="logo big" aria-hidden="true"><img src="icons/logo.png" alt=""></span><span class="spinner" aria-label="Loading"></span></div>
 </div>
@@ -230,6 +254,7 @@
 <script src="auth.js"></script>
 <script src="questions.js"></script>
 <script src="script.js"></script>
+<script src="chat.js"></script>
 <script>
   // offline support + "install app": only works when served over http(s), not when opened as a file
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {

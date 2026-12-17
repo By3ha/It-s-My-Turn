@@ -14,7 +14,7 @@ const native = !!(cap && typeof cap.isNativePlatform === "function" && cap.isNat
 // calls the native FirebaseAuthentication plugin through the Capacitor bridge (no bundler needed)
 function plugin(method, options) { return cap.nativePromise("FirebaseAuthentication", method, options || {}); }
 
-let fb = null, auth = null, current = null, settled = false, startError = null;
+let fb = null, auth = null, app = null, current = null, settled = false, startError = null;
 const listeners = [];
 function emit(user, err) { current = user; settled = true; listeners.forEach(fn => fn(user, err)); }
 
@@ -37,7 +37,7 @@ const ready = (configured
   ? Promise.all([import("./vendor/firebase/firebase-app.js"), import("./vendor/firebase/firebase-auth.js")])
       .then(([appSdk, authSdk]) => {
         fb = authSdk;
-        const app = appSdk.initializeApp(cfg);
+        app = appSdk.initializeApp(cfg);
         // In the iPhone/iPad app there is no web pop-up/redirect sign-in (the native sheets do that), and
         // leaving the resolver out keeps the SDK from waiting on a Google iframe that never loads there.
         auth = fb.initializeAuth(app, native
@@ -114,6 +114,9 @@ window.HereAuth = {
   appleAvailable: native && configured,
   ready,
   lastError: null,
+  // the Firebase app and the signed-in Firebase user (null for device-only guests), used by the chat
+  get firebaseApp() { return app; },
+  get firebaseUser() { return auth && auth.currentUser; },
   get user() { return current; },
   // fn(user, error?) runs now (once the first state is known) and on every change
   onChange(fn) { listeners.push(fn); if (settled) fn(current); },
@@ -171,6 +174,8 @@ window.HereAuth = {
     const u = auth && auth.currentUser;
     if (!u) { writeLocal(null); emit(null); return true; }
     const provider = fromFirebase(u).provider;
+    // their chat messages go with the account
+    const purge = () => window.HereChat ? quietly(window.HereChat.deleteMine()) : null;
     if (provider === "apple" && native) {
       // Apple asks apps to revoke the Sign in with Apple token when the account is deleted,
       // and that needs a fresh authorization code, so confirm with Apple first
@@ -178,9 +183,10 @@ window.HereAuth = {
       try { a = await appleCredential(); } catch (e) { if (canceled(e)) return false; throw e; }
       await fb.reauthenticateWithCredential(u, a.cred);
       if (a.code) await quietly(fb.revokeAccessToken(auth, a.code));
+      await purge();
       await fb.deleteUser(u);
     } else {
-      try { await fb.deleteUser(u); }
+      try { await purge(); await fb.deleteUser(u); }
       catch (e) {
         if (e.code !== "auth/requires-recent-login" || provider !== "google") throw e;
         // confirm it's really them, then try again

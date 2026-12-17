@@ -5,7 +5,7 @@
 <h1 align="center">It’s My Turn</h1>
 
 <p align="center"><b>Pass the turn, beat the clock, win the crowd.</b><br>
-A team trivia game show: 52,910 questions, 19 topics, 2 to 6 teams.</p>
+A team trivia game show: 57,910 questions, 20 topics, 2 to 6 teams.</p>
 
 ---
 
@@ -18,6 +18,7 @@ A team trivia game show: 52,910 questions, 19 topics, 2 to 6 teams.</p>
 - **First team to play 15 questions ends the game.** The highest score wins.
 - **Fresh questions.** Questions already seen on a device are held back until a team’s topics have all been played.
 - **Sign in or jump in.** Play as a guest straight away, or sign in with email or Google (and Apple in the iPhone/iPad app). Accounts can be deleted from the name menu.
+- **Chat.** Signed-in players (online guests too) share one chat room. Players agree to the chat rules first, rude words are masked, and any message can be reported or its sender hidden. Reports appear in the `reports` collection in the Firebase console.
 - **Works offline.** Once opened online, guests can keep playing without a connection.
 
 ## Topics
@@ -32,7 +33,7 @@ A team trivia game show: 52,910 questions, 19 topics, 2 to 6 teams.</p>
 | Psychology | UAE Road Laws |
 | Medicine | RTA Driving License |
 | Neuroscience | DHA License |
-| Sports | |
+| Sports | English (vocabulary, idioms, grammar) |
 | History | |
 | Arts | |
 
@@ -69,6 +70,8 @@ The same game is wrapped as a native iOS app with [Capacitor](https://capacitorj
 | `style.css` | Look and layout (dark theme, phones to desktops) |
 | `script.js` | Game logic: teams, turns, timer, scoring, sounds |
 | `questions.js` | The question bank, generated the same way on every device |
+| `chat.js` | The shared chat room (Cloud Firestore) |
+| `firestore.rules` | Firestore security rules for the chat (`firebase deploy --only firestore:rules`) |
 | `auth.js` | Email, Google, Apple and guest sign-in through Firebase, and account deletion |
 | `firebase-config.js` | Your Firebase keys (empty until you add them) |
 | `sw.js` | Offline support |
