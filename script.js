@@ -407,7 +407,7 @@ function renderSetup() {
           <span class="label">Question topics</span>
           <span class="links"><button type="button" class="link-btn" data-team="${i}" data-all="1">All</button><button type="button" class="link-btn" data-team="${i}" data-all="0">None</button></span>
         </div>
-        <div class="chips">${CATS.map(c => `<button type="button" class="chip" data-team="${i}" data-cat="${c.id}" aria-pressed="${t.cats.has(c.id)}" style="--cc:${c.color};--cs:${soft(c.color, .12)}"><span class="ci">${svg(c.icon)}</span>${c.name}</button>`).join("")}</div>
+        <div class="chips">${CATS.map(c => `<button type="button" class="chip" data-team="${i}" data-cat="${c.id}" aria-pressed="${t.cats.has(c.id)}" title="${c.name}"><span class="ci">${svg(c.icon)}</span>${c.name}</button>`).join("")}</div>
         <div class="tcount" id="tcount-${i}"></div>
       </div>
     </section>`).join("");
@@ -468,6 +468,9 @@ $("team-count").addEventListener("click", e => {
   const b = e.target.closest(".step"); if (!b) return;
   setup.count = +b.dataset.count; sfx.toggle(true); renderSetup();
 });
+// a picked topic blinks gold three times
+function flash(el) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+els.teamSetup.addEventListener("animationend", e => { if (e.target.classList.contains("chip")) e.target.classList.remove("flash"); });
 els.teamSetup.addEventListener("click", e => {
   const chip = e.target.closest(".chip"), link = e.target.closest(".link-btn"), sw = e.target.closest("button.sw");
   if (sw) { setColor(+sw.dataset.team, sw.dataset.color); sfx.toggle(true); return; }
@@ -475,10 +478,11 @@ els.teamSetup.addEventListener("click", e => {
     const t = setup.teams[+chip.dataset.team], id = chip.dataset.cat, on = !t.cats.has(id);
     if (on) t.cats.add(id); else t.cats.delete(id);
     chip.setAttribute("aria-pressed", String(on)); sfx.toggle(on);
+    if (on) flash(chip);
   } else if (link) {
     const i = +link.dataset.team, on = link.dataset.all === "1";
     setup.teams[i].cats = new Set(on ? allIds : []);
-    els.teamSetup.querySelectorAll(`.chip[data-team="${i}"]`).forEach(c => c.setAttribute("aria-pressed", String(on)));
+    els.teamSetup.querySelectorAll(`.chip[data-team="${i}"]`).forEach(c => { c.setAttribute("aria-pressed", String(on)); if (on) flash(c); });
     sfx.toggle(on);
   } else return;
   updateTeamCount(chip ? +chip.dataset.team : +link.dataset.team);
