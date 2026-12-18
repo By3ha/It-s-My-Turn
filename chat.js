@@ -2,7 +2,8 @@
    One shared room for everyone signed in (email, Google, Apple or an online guest), stored in Cloud Firestore.
    The Firestore SDK (vendor/firebase/) is loaded only the first time the chat is opened.
    Safety (App Store rule 1.2): players agree to the chat rules before posting, rude words are masked,
-   any message can be reported (saved for the developer to review) and anyone can be hidden on this device. */
+   any message can be reported (saved for the developer to review) and anyone can be hidden on this device.
+   The chat is website-only: the iPhone/iPad app hides it, but still uses deleteMine() when an account is deleted. */
 (() => {
 "use strict";
 const LIMIT = 60, MAX = 500, GAP_MS = 2000;
@@ -14,6 +15,7 @@ const C = {
   agree: $("chat-agree"), status: $("chat-status")
 };
 if (!C.panel || !window.HereAuth) return;
+const enabled = !HereAuth.native; // no chat in the App Store app
 
 let fs = null, db = null, unsub = null, me = null, messages = [], lastSent = 0, seenAt = 0, loading = null;
 
@@ -156,9 +158,9 @@ C.list.addEventListener("click", e => {
 HereAuth.onChange(user => {
   const changed = (user && user.uid) !== (me && me.uid);
   me = user;
-  C.btn.hidden = !user;
+  C.btn.hidden = !user || !enabled;
   if (changed) { stop(); messages = []; seenAt = 0; C.list.innerHTML = ""; delete C.panel.dataset.scrolled; }
-  if (!user) { close(); return; }
+  if (!user || !enabled) { close(); return; }
   if (!C.panel.hidden) open();
 });
 
