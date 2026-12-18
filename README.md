@@ -18,7 +18,7 @@ A team trivia game show: 57,910 questions, 20 topics, 2 to 6 teams.</p>
 - **First team to play 15 questions ends the game.** The highest score wins.
 - **Fresh questions.** Questions already seen on a device are held back until a team’s topics have all been played.
 - **Sign in or jump in.** Play as a guest straight away, or sign in with email or Google (and Apple in the iPhone/iPad app). Accounts can be deleted from the name menu.
-- **Chat.** Signed-in players (online guests too) share one chat room. Players agree to the chat rules first, rude words are masked, and any message can be reported or its sender hidden. Reports appear in the `reports` collection in the Firebase console.
+- **Chat (website).** Signed-in players (online guests too) share one chat room; the iPhone/iPad app leaves it out. Players agree to the chat rules first, rude words are masked, and any message can be reported or its sender hidden. Reports appear in the `reports` collection in the Firebase console.
 - **Works offline.** Once opened online, guests can keep playing without a connection.
 
 ## Topics
