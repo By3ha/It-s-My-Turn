@@ -1,21 +1,21 @@
 /* It’s My Turn — chat
    One shared room for everyone signed in (email, Google, Apple or an online guest), stored in Cloud Firestore.
    The Firestore SDK (vendor/firebase/) is loaded only the first time the chat is opened.
-   Safety (App Store rule 1.2): players agree to the chat rules before posting, rude words are masked,
-   any message can be reported (saved for the developer to review) and anyone can be hidden on this device.
-   The chat is website-only: the iPhone/iPad app hides it, but still uses deleteMine() when an account is deleted. */
+   Chat rules: 16+ only, no sexual talk, no abuse, nothing offensive.
+   Players confirm they are 16 or older and agree to the rules before posting; messages with sexual, abusive or
+   offensive words are not sent (and are hidden if one ever gets through); any message can be reported (saved for
+   the developer to review) and anyone can be hidden on this device. */
 (() => {
 "use strict";
 const LIMIT = 60, MAX = 500, GAP_MS = 2000;
-const AGREED_KEY = "hereiam.chatAgreed", BLOCK_KEY = "hereiam.chatBlocked";
+const AGREED_KEY = "hereiam.chatAgreed16", UNDER_KEY = "hereiam.chatUnder16", BLOCK_KEY = "hereiam.chatBlocked";
 const $ = id => document.getElementById(id);
 const C = {
   btn: $("chat-btn"), dot: $("chat-dot"), panel: $("chat"), close: $("chat-close"), list: $("chat-list"),
   form: $("chat-form"), input: $("chat-input"), send: $("chat-send"), gate: $("chat-gate"), rules: $("chat-rules"),
-  agree: $("chat-agree"), status: $("chat-status")
+  agree: $("chat-agree"), under: $("chat-under"), young: $("chat-young"), reminder: $("chat-reminder"), status: $("chat-status")
 };
 if (!C.panel || !window.HereAuth) return;
-const enabled = !HereAuth.native; // no chat in the App Store app
 
 let fs = null, db = null, unsub = null, me = null, messages = [], lastSent = 0, seenAt = 0, loading = null;
 
@@ -23,9 +23,66 @@ let fs = null, db = null, unsub = null, me = null, messages = [], lastSent = 0, 
 function load(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v === null ? fallback : v; } catch (e) { return fallback; } }
 function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
 const blocked = () => load(BLOCK_KEY, []);
-// common English swear words are masked before posting and when shown (also catches older messages)
-const RUDE = /\b(f+u+c+k+\w*|sh[i1]t+\w*|b[i1]tch\w*|c+u+n+t+\w*|a+ss+h[o0]le\w*|bastard\w*|d[i1]ck\w*|p[i1]ss\w*|wh[o0]re\w*|slut\w*|f[a4]gg?[o0]t\w*|n[i1]gg\w*|retard\w*|motherf\w*)\b/gi;
-const clean = t => t.replace(RUDE, w => w[0] + "*".repeat(w.length - 1));
+
+/* ---------- chat rules filter: sexual talk, abuse and offensive words (English and Arabic) ---------- */
+// whole words
+const EXACT = {
+  sexual: "sex sexy sexting porn porno nude nudes naked horny boob boobs tits titty titties penis vagina pussy cock cocks dick dicks " +
+    "cum cumming blowjob handjob orgasm erotic fetish xxx nsfw onlyfans hookup milf bdsm stripper anal dildo threesome slutty hentai condom " +
+    "سكس نيك نيج زب كس طيز شرموطه قحبه منيوك منيوكه سحاق لواط",
+  abuse: "idiot idiots stupid moron morons dumb dumbass loser losers ugly fatso trash retard retarded bitch bitches bastard bastards slut sluts " +
+    "whore whores cunt twat wanker prick jerk scum freak ass asshole arse shit shits shitty shitting shithead piss kys nigger nigga niggas faggot fag chink spic kike " +
+    "tranny paki raghead gook wetback coon dyke خول عرص معرص لوطي حقير حقيره غبي غبيه حمار كلب كلبه تافه وسخ زبالة زباله"
+};
+// beginnings of words
+const STEMS = {
+  sexual: "porn masturb blowj handj orgasm erotic onlyfan hentai dildo sexting nsfw",
+  abuse: "fuck motherf bitch cunt asshol bastard whor slut nigg fagg retard dumbass jackass dipshit bullshit wank يلعن"
+};
+// phrases (checked on the whole message)
+const PHRASES = {
+  sexual: ["send nudes", "send pics", "send me pics", "suck my", "sleep with me", "take off your clothes"],
+  abuse: ["kill yourself", "kill urself", "go die", "shut up", "hate you", "you suck", "ابن الكلب", "يا كلب", "اسكت"]
+};
+const LEET = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b", "@": "a", "$": "s", "!": "i" };
+function norm(t) {
+  return String(t).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g, "") // accents, Arabic marks, tatweel
+    .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+    .replace(/[013457@$!8]/g, ch => LEET[ch] || ch);
+}
+// “fuuuck”, “b00bs”: each letter may repeat, so stretched words still match
+const stretch = w => norm(w).replace(/(.)\1*/gu, run => run[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (run.length > 1 ? "{" + run.length + ",}" : "+"));
+const words = s => s.split(/\s+/).filter(Boolean);
+const TESTS = ["sexual", "abuse"].map(k => ({
+  kind: k,
+  exact: new RegExp("^(?:" + words(EXACT[k]).map(stretch).join("|") + ")$", "u"),
+  stem: new RegExp("^(?:ال)?(?:" + words(STEMS[k]).map(stretch).join("|") + ")", "u"),
+  exactAl: new RegExp("^ال(?:" + words(EXACT[k]).filter(w => /[\u0600-\u06ff]/.test(w)).map(stretch).join("|") + ")$", "u"),
+  phrases: PHRASES[k].map(norm)
+}));
+// returns "sexual", "abuse" or "" (fine)
+function breaksRules(text) {
+  const n = norm(text);
+  let tokens = n.match(/[\p{L}\p{N}]+/gu) || [];
+  // “s e x”, “s.e.x”: runs of single letters are joined into one word too
+  const joined = []; let run = "";
+  tokens.forEach(t => { if (t.length === 1) run += t; else { if (run.length > 2) joined.push(run); run = ""; } });
+  if (run.length > 2) joined.push(run);
+  tokens = tokens.concat(joined);
+  // “f*ck”, “sh*t”: a starred word is checked against the lists with the stars as any one or two letters
+  const starred = (n.match(/[\p{L}*]+/gu) || []).filter(w => w.includes("*") && w.replace(/\*/g, "").length >= 2);
+  const flat = " " + tokens.join(" ") + " ";
+  for (const t of TESTS) {
+    if (tokens.some(w => t.exact.test(w) || t.stem.test(w) || t.exactAl.test(w))) return t.kind;
+    if (starred.some(w => {
+      const re = new RegExp("^" + w.replace(/\*+/g, ".{1,2}"), "u");
+      return words(EXACT[t.kind]).some(x => re.test(norm(x)) && norm(x).length <= w.length + 1) || words(STEMS[t.kind]).some(x => re.test(norm(x)));
+    })) return t.kind;
+    if (t.phrases.some(ph => flat.includes(" " + ph + " ") || flat.includes(" " + ph))) return t.kind;
+  }
+  return "";
+}
+const RULE_TEXT = { sexual: "no sexual talk", abuse: "no abuse or offensive words" };
 function esc(s) { return String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
 function when(d) {
   if (!d) return "now";
@@ -33,8 +90,13 @@ function when(d) {
   return today ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     : d.toLocaleDateString([], { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
-function status(text) { C.status.textContent = text || ""; C.status.hidden = !text; }
-function chatName(u) { return u.guest ? "Guest " + u.uid.slice(-4).toUpperCase() : String(u.name || "Player").slice(0, 40); }
+// kind "info" (loading, empty room) is replaced by live updates; other notices stay until the next action
+let statusSeq = 0;
+function status(text, kind) { statusSeq++; C.status.textContent = text || ""; C.status.hidden = !text; C.status.dataset.kind = text ? kind || "notice" : ""; }
+function chatName(u) {
+  const tag = u.uid.slice(-4).toUpperCase(), name = String(u.name || "").trim().slice(0, 40);
+  return u.guest || !name ? "Guest " + tag : breaksRules(name) ? "Player " + tag : name;
+}
 
 /* ---------- Firestore ---------- */
 async function start() {
@@ -50,11 +112,12 @@ async function start() {
 }
 function listen() {
   if (unsub || !db || !HereAuth.firebaseUser) return;
-  status("Loading messages…");
+  status("Loading messages…", "info");
   const q = fs.query(fs.collection(db, "messages"), fs.orderBy("createdAt", "desc"), fs.limit(LIMIT));
   unsub = fs.onSnapshot(q, snap => {
     messages = snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })).reverse();
-    status(messages.length ? "" : "No messages yet. Say hello!");
+    if (!messages.length) status("No messages yet. Say hello!", "info");
+    else if (C.status.dataset.kind === "info") status("");
     render();
   }, err => { console.warn("Chat:", err); stop(); status("Couldn’t load the chat (" + (err.code || "error") + "). Close and open it to try again."); });
 }
@@ -64,13 +127,13 @@ function stop() { if (unsub) { unsub(); unsub = null; } }
 function render() {
   const hide = new Set(blocked());
   const atBottom = C.list.scrollHeight - C.list.scrollTop - C.list.clientHeight < 60;
-  C.list.innerHTML = messages.filter(m => !hide.has(m.uid)).map(m => {
+  C.list.innerHTML = messages.filter(m => !hide.has(m.uid) && !breaksRules(m.text) && !breaksRules(m.name)).map(m => {
     const mine = me && m.uid === me.uid;
     const d = m.createdAt && m.createdAt.toDate ? m.createdAt.toDate() : null;
     return `<li class="msg${mine ? " mine" : ""}" data-id="${esc(m.id)}">
       <div class="msg-head"><b>${esc(mine ? "You" : m.name)}</b><time>${esc(when(d))}</time>
         <button type="button" class="msg-more" aria-label="Message options" aria-expanded="false">⋯</button></div>
-      <p class="msg-text">${esc(clean(String(m.text || "")))}</p>
+      <p class="msg-text">${esc(String(m.text || ""))}</p>
       <div class="msg-actions" hidden>${mine
         ? `<button type="button" data-act="delete">Delete</button>`
         : `<button type="button" data-act="report">Report</button><button type="button" data-act="block">Hide ${esc(m.name)}</button>`}</div>
@@ -83,19 +146,20 @@ function render() {
   C.dot.hidden = !(C.panel.hidden && newest && t > seenAt && !(me && newest.uid === me.uid));
 }
 function gate() {
-  const online = me && HereAuth.firebaseUser;
-  const agreed = load(AGREED_KEY, false);
-  C.gate.hidden = !!online;
-  C.rules.hidden = !online || agreed;
-  C.form.hidden = !online || !agreed;
+  const online = !!(me && HereAuth.firebaseUser), young = load(UNDER_KEY, false), agreed = !young && load(AGREED_KEY, false);
+  C.young.hidden = !young;
+  C.gate.hidden = online || young;
+  C.rules.hidden = !online || young || agreed;
+  C.form.hidden = C.reminder.hidden = !online || !agreed;
+  C.list.hidden = !online || !agreed; // nothing to read until they confirm 16+ and agree
+  return online && agreed;
 }
 
 /* ---------- actions ---------- */
 async function open() {
   C.panel.hidden = false; C.btn.setAttribute("aria-expanded", "true");
   document.body.classList.add("chat-open");
-  gate();
-  if (!me || !HereAuth.firebaseUser) { status(""); C.list.innerHTML = ""; return; }
+  if (!gate()) { stop(); status(""); C.list.innerHTML = ""; return; }
   try { await start(); listen(); render(); }
   catch (e) { status(navigator.onLine === false ? "You’re offline. The chat needs a connection." : "The chat couldn’t start. Check your connection and try again."); }
   if (!C.form.hidden && matchMedia("(hover:hover)").matches) C.input.focus();
@@ -106,20 +170,24 @@ function close() {
   render();
 }
 async function post(text) {
-  text = clean(text.replace(/\s+\n/g, "\n").trim()).slice(0, MAX);
-  if (!text || !HereAuth.firebaseUser) return;
+  text = text.replace(/\s+\n/g, "\n").trim().slice(0, MAX);
+  if (!text || !HereAuth.firebaseUser || !load(AGREED_KEY, false) || load(UNDER_KEY, false)) return;
+  const bad = breaksRules(text);
+  if (bad) { status("Not sent — chat rules: " + RULE_TEXT[bad] + ". Please change your message."); return; }
   const wait = lastSent + GAP_MS - Date.now();
   if (wait > 0) { status("Slow down a little…"); setTimeout(() => status(""), wait); return; }
   lastSent = Date.now();
-  C.input.value = ""; C.send.disabled = true;
+  // the box clears straight away; the server’s answer can arrive later, so it only replaces notices older than this message
+  C.input.value = "";
+  const seq = statusSeq;
   try {
     await start();
     await fs.addDoc(fs.collection(db, "messages"), { uid: HereAuth.firebaseUser.uid, name: chatName(me), text: text, createdAt: fs.serverTimestamp() });
-    status("");
+    if (seq === statusSeq) status("");
   } catch (e) {
-    C.input.value = text;
+    if (!C.input.value) C.input.value = text;
     status("Couldn’t send (" + (e.code || "error") + "). Try again.");
-  } finally { C.send.disabled = false; }
+  }
 }
 async function act(li, what) {
   const m = messages.find(x => x.id === li.dataset.id); if (!m) return;
@@ -141,7 +209,8 @@ async function act(li, what) {
 C.btn.addEventListener("click", () => (C.panel.hidden ? open() : close()));
 C.close.addEventListener("click", close);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !C.panel.hidden) close(); });
-C.agree.addEventListener("click", () => { save(AGREED_KEY, true); gate(); C.input.focus(); });
+C.agree.addEventListener("click", () => { save(AGREED_KEY, true); open(); });
+C.under.addEventListener("click", () => { save(UNDER_KEY, true); save(AGREED_KEY, false); open(); });
 C.form.addEventListener("submit", e => { e.preventDefault(); post(C.input.value); });
 C.input.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); close(); } });
 C.list.addEventListener("click", e => {
@@ -158,14 +227,15 @@ C.list.addEventListener("click", e => {
 HereAuth.onChange(user => {
   const changed = (user && user.uid) !== (me && me.uid);
   me = user;
-  C.btn.hidden = !user || !enabled;
+  C.btn.hidden = !user;
   if (changed) { stop(); messages = []; seenAt = 0; C.list.innerHTML = ""; delete C.panel.dataset.scrolled; }
-  if (!user || !enabled) { close(); return; }
+  if (!user) { close(); return; }
   if (!C.panel.hidden) open();
 });
 
 // removes everything this player posted (called before their account is deleted)
 window.HereChat = {
+  breaksRules,
   async deleteMine() {
     const u = HereAuth.firebaseUser; if (!u) return 0;
     await start();

@@ -220,7 +220,7 @@
 
     <button type="button" class="ghost-btn wide" id="guest-btn">Play as a guest</button>
     <p class="fine" id="auth-note">Guests play right away. Their teams and settings stay on this device only.</p>
-    <p class="fine"><a href="privacy.html">Privacy policy</a> · <span id="app-version">version 7</span></p>
+    <p class="fine"><a href="privacy.html">Privacy policy</a> · <span id="app-version">version 8</span></p>
     <p class="credit">Developed by <b>By3ha</b></p>
   </div>
 </div>
@@ -236,14 +236,26 @@
   <div class="chat-gate" id="chat-gate" hidden>
     <p>The chat needs an online account. Sign out, then sign in with email, Google or Apple, or continue as a guest while you’re online.</p>
   </div>
+  <div class="chat-young" id="chat-young" hidden>
+    <p><b>Sorry, the chat is for players aged 16 and over.</b> You can keep playing the game.</p>
+  </div>
   <div class="chat-rules" id="chat-rules" hidden>
-    <p><b>Chat rules.</b> Be kind and respectful. No insults, hate, harassment, threats, sexual content, spam or personal details (yours or anyone else’s). Messages that break these rules can be reported and removed, and players who post them can be banned.</p>
-    <button class="primary-btn" id="chat-agree" type="button">I agree</button>
+    <p><b>Chat rules</b></p>
+    <ul>
+      <li><b>16+ only.</b> You must be 16 or older to chat.</li>
+      <li><b>No sexual talk.</b></li>
+      <li><b>No abuse.</b> No bullying, threats or harassment.</li>
+      <li><b>Nothing offensive.</b> No insults, swearing, hate or slurs.</li>
+    </ul>
+    <p class="chat-small">Messages that break the rules are blocked or removed, and players who break them are banned. Use ⋯ on a message to report it or hide the player.</p>
+    <button class="primary-btn" id="chat-agree" type="button">I’m 16 or older — I agree</button>
+    <button class="ghost-btn" id="chat-under" type="button">I’m under 16</button>
   </div>
   <form class="chat-form" id="chat-form" hidden>
     <input id="chat-input" type="text" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="Message everyone…" aria-label="Message">
     <button class="primary-btn" id="chat-send" type="submit">Send</button>
   </form>
+  <p class="chat-reminder" id="chat-reminder" hidden>16+ only · no sexual talk · no abuse · nothing offensive</p>
 </aside>
 
 <div class="overlay splash" id="splash">
