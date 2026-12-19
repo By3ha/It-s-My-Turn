@@ -6,8 +6,8 @@ The web game is wrapped as a native iOS app with [Capacitor](https://capacitorjs
 |---|---|
 | Bundle ID | `com.by3ha.itsmyturn` |
 | Minimum iOS | 16.0, iPhone and iPad |
-| Version | 1.1 (build 2) |
-| Already done in this repo | Xcode project (`ios/`), app icon, launch screen, Sign in with Apple entitlement, “no encryption” export answer, Google URL type, account deletion in the app, privacy policy (`privacy.html`), practice-only disclaimer |
+| Version | 1.1 (build 3) |
+| Already done in this repo | Xcode project (`ios/`), app icon, launch screen, Sign in with Apple entitlement, “no encryption” export answer, Google URL type, account deletion in the app, chat (16+ check, rules filter, report/hide/delete), privacy policy (`privacy.html`), practice-only disclaimer |
 
 ## What you need
 
@@ -93,12 +93,12 @@ Then fill in the app’s page:
 - **Description, subtitle and keywords:** the README’s *What it is* and *Topics* sections are a good starting point.
 - **Privacy Policy URL:** the website’s `privacy.html`. With GitHub Pages switched on for this repository (Settings → Pages → Deploy from branch → `main`), that is `https://by3ha.github.io/It-s-My-Turn/privacy.html`.
 - **App Privacy** (the data questionnaire):
-  - Data collected: **Contact Info → Email Address** and **Name**, and **Identifiers → User ID**.
+  - Data collected: **Contact Info → Email Address** and **Name**, **Identifiers → User ID**, and **User Content → Other User Content** (chat messages).
   - For each: used for **App Functionality**, **linked to the user**, **not used for tracking**.
   - No other data types (no ads, analytics, location or purchases).
-- **Age rating:** answer *None* to everything → 4+. (The chat is website-only; the app hides it, so there is no user-generated content in the app.)
+- **Age rating:** answer *None* to the content questions, and **Yes** to *User-Generated Content* and *Messaging and Chat*. The chat rules say players must be 16 or older, so if App Store Connect calculates a lower rating, raise it to **16+** (App Store Connect lets you choose a higher age rating than the calculated one).
 - **Screenshots:** iPhone **6.9″** (1320 × 2868) and iPad **13″** (2064 × 2752). Run the largest *Pro Max* iPhone simulator and the *iPad Pro 13-inch* simulator and press **⌘S** to save screenshots. (To skip iPad, change *Supported Destinations* in Xcode to iPhone only before uploading.)
-- **App Review notes:** “No account is needed: tap *Play as a guest*. Sign-in (email, Google or Apple) is optional. Accounts can be deleted from the name menu at the top right → Delete account. UAE law, RTA and DHA questions are practice material, with a disclaimer on the setup screen.”
+- **App Review notes:** “No account is needed: tap *Play as a guest*. Sign-in (email, Google or Apple) is optional. Accounts can be deleted from the name menu at the top right → Delete account. Chat (bubble at the top): before chatting, players confirm they are 16 or older and agree to the rules (no sexual talk, no abuse, nothing offensive); messages with sexual, abusive or offensive words are not sent, and the server rejects the worst words too; every message has ⋯ → Report (saved for the developer to review) and Hide (blocks that player on the device); players can delete their own messages, and deleting an account deletes its messages. UAE law, RTA and DHA questions are practice material, with a disclaimer on the setup screen.”
 
 ## 8. Upload and submit
 
@@ -107,9 +107,9 @@ Then fill in the app’s page:
 3. After a few minutes the build appears in App Store Connect (and in **TestFlight**, where you can install it on your phone first).
 4. On the app’s version page, choose the build under **Build**, then **Add for Review → Submit**.
 
-## Looking after the website chat
+## Looking after the chat
 
-The chat is only on the website (the app hides it). Every few days open the Firebase console → **Firestore Database → Data**:
+App Review expects reports to be acted on (guideline 1.2). Every few days open the Firebase console → **Firestore Database → Data**:
 
 - **reports** lists reported messages (message text, the sender’s `uid`, who reported it).
 - To remove a message, open **messages**, find it and delete the document.
