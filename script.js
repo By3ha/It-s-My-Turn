@@ -215,27 +215,37 @@ function tickTimer() {
   if (ms <= 0) { stopTimer(); fail(null); }
 }
 
-/* questions not seen on this device come first; the rest follow once a team's topics have all been played */
+/* questions not seen on this device come first; the rest follow once a team's topics have all been played.
+   The same fact (same question, same right answer) can appear with different wrong answers, so facts not seen
+   yet come before another version of one already played. */
+const FACT = new Map(BANK.map(q => [q.id, q.q + "\u0001" + q.c.map(i => q.a[i]).sort().join("\u0001")]));
 function buildQueue(cats) {
-  const seen = new Set(load(SEEN_KEY, []));
+  let seen = new Set(load(SEEN_KEY, []));
   const pool = BANK.filter(q => cats.includes(q.cat));
   let fresh = pool.filter(q => !seen.has(q.id));
   if (fresh.length < FINISH_AT * 3) {
     const keep = Array.from(seen).filter(id => !cats.includes(id.split(":")[0]));
     save(SEEN_KEY, keep);
+    seen = new Set(keep);
     fresh = pool;
   }
-  return shuffle(fresh);
+  const seenFacts = new Set(Array.from(seen, id => FACT.get(id)));
+  const firsts = [], repeats = [], taken = new Set();
+  shuffle(fresh).forEach(q => {
+    const f = FACT.get(q.id);
+    if (seenFacts.has(f) || taken.has(f)) repeats.push(q); else { taken.add(f); firsts.push(q); }
+  });
+  return shuffle(repeats).concat(firsts); // draw() takes from the end, so new facts come first
 }
 function markSeen(id) {
   const seen = load(SEEN_KEY, []);
   seen.push(id);
   save(SEEN_KEY, seen);
 }
-// each team draws only from its own topics; S.used stops two teams getting the same question in one game
+// each team draws only from its own topics; S.used (facts) stops two teams getting the same question in one game
 function draw(t) {
   for (let pass = 0; pass < 2; pass++) {
-    while (t.queue.length) { const q = t.queue.pop(); if (!S.used.has(q.id)) return q; }
+    while (t.queue.length) { const q = t.queue.pop(); if (!S.used.has(FACT.get(q.id))) return q; }
     t.queue = buildQueue(t.cats);
   }
   return pick(BANK.filter(q => t.cats.includes(q.cat)));
@@ -244,7 +254,7 @@ function draw(t) {
 function showQuestion() {
   const t = S.teams[S.cur];
   const raw = draw(t);
-  S.used.add(raw.id); markSeen(raw.id);
+  S.used.add(FACT.get(raw.id)); markSeen(raw.id);
   // shuffle answer order every time a question is shown
   const order = shuffle([0, 1, 2, 3]);
   S.q = { id:raw.id, cat:raw.cat, q:raw.q, a:order.map(i => raw.a[i]), c:order.map((i, k) => raw.c.includes(i) ? k : -1).filter(k => k >= 0) };

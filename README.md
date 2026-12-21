@@ -5,7 +5,7 @@
 <h1 align="center">It’s My Turn</h1>
 
 <p align="center"><b>Pass the turn, beat the clock, win the crowd.</b><br>
-A team trivia game show: 57,910 questions, 20 topics, 2 to 6 teams.</p>
+A team trivia game show: 85,020 questions, 20 topics, 2 to 6 teams.</p>
 
 ---
 
@@ -37,7 +37,7 @@ A team trivia game show: 57,910 questions, 20 topics, 2 to 6 teams.</p>
 | History | |
 | Arts | |
 
-The 11 general-knowledge topics have 2,730 questions each; the 8 professional and UAE topics have 2,860 each.
+The 11 general-knowledge topics, Engineering and English have 5,000 questions each; the 7 UAE and licensing topics have 2,860 each. Some facts are asked more than once with different answer choices; the game asks facts a device hasn’t seen yet before repeating one.
 
 > **Note:** questions on UAE laws, fines, visas and DHA licensing are for practice and fun only. Rules and fine amounts change, so always check official sources (RTA, MOHRE, ICP, DHA) before relying on them.
 
