@@ -8,7 +8,7 @@
    A seeded random generator makes the bank identical on every device, so question ids stay stable. */
 (function () {
 "use strict";
-const TARGET = 2730, TARGET_NEW = 2860;
+const TARGET = 2730, TARGET_NEW = 2860, TARGET_BIG = 5000; // TARGET_BIG: the 12 general topics, Engineering and English
 
 /* ---------- helpers ---------- */
 function rng(seed) {
@@ -169,7 +169,7 @@ const ELEMENTS = ("H Hydrogen,He Helium,Li Lithium,Be Beryllium,B Boron,C Carbon
   .split(",").map((s, i) => { const p = s.split(" "); return { sym: p[0], name: p[1], z: i + 1 }; });
 
 function science() {
-  const b = builder("science");
+  const b = builder("science", TARGET_BIG);
   b.hw([
     ["Which of these foods is naturally (very slightly) radioactive?", "*Bananas, thanks to potassium-40", "Ice cubes", "Table sugar", "Distilled water"],
     ["Which is denser: ice or liquid water?", "*Liquid water, which is why ice floats", "Ice", "They’re exactly the same", "Depends on the glass"],
@@ -226,7 +226,7 @@ function science() {
    TECH
    ===================================================================== */
 function tech() {
-  const b = builder("tech");
+  const b = builder("tech", TARGET_BIG);
   b.hw([
     ["What was the first computer “bug”?", "*A moth stuck in the Harvard Mark II (1947)", "A typo in early Fortran", "A beetle inside ENIAC", "A spider in a UNIVAC"],
     ["What does an HTTP 404 error mean?", "*Page not found", "Server overheated", "Access forbidden", "Too many requests"],
@@ -277,7 +277,7 @@ function tech() {
    AI
    ===================================================================== */
 function ai() {
-  const b = builder("ai");
+  const b = builder("ai", TARGET_BIG);
   b.hw([
     ["What does the “T” in GPT stand for?", "*Transformer", "Turing", "Token", "Training"],
     ["What does GPT stand for?", "*Generative Pre-trained Transformer", "General Purpose Thinker", "Global Prediction Tool", "Graphical Processing Transformer"],
@@ -333,7 +333,7 @@ function ai() {
    MATH
    ===================================================================== */
 function math() {
-  const b = builder("math");
+  const b = builder("math", TARGET_BIG);
   b.hw([
     ["A bat and a ball cost $1.10. The bat costs $1 more than the ball. How much is the ball?", "*5 cents", "10 cents", "15 cents", "1 cent"],
     ["Lily pads double every day and cover a pond on day 48. When was it half covered?", "*Day 47", "Day 24", "Day 12", "Day 46"],
@@ -401,7 +401,7 @@ function math() {
    SPACE
    ===================================================================== */
 function space() {
-  const b = builder("space");
+  const b = builder("space", TARGET_BIG);
   b.hw([
     ["Which planet spins on its side, tilted about 98°?", "*Uranus", "Neptune", "Saturn", "Venus"],
     ["On which planet is a day longer than its year?", "*Venus", "Mercury", "Mars", "Neptune"],
@@ -467,7 +467,7 @@ function space() {
    PSYCHOLOGY
    ===================================================================== */
 function psychology() {
-  const b = builder("psychology");
+  const b = builder("psychology", TARGET_BIG);
   b.hw([
     ["Pavlov’s dogs learned to drool at the sound of…", "*A bell or metronome", "A doorbell app", "Their owner’s voice", "Rain"],
     ["In Milgram’s 1960s obedience study, about how many went to the maximum shock?", "*About 65%", "About 5%", "About 25%", "Nearly 100%"],
@@ -515,7 +515,7 @@ function psychology() {
    MEDICINE
    ===================================================================== */
 function medicine() {
-  const b = builder("medicine");
+  const b = builder("medicine", TARGET_BIG);
   b.hw([
     ["What is the largest organ of the human body?", "*The skin", "The liver", "The brain", "The lungs"],
     ["How many bones does a typical adult human have?", "*206", "186", "226", "300"],
@@ -577,7 +577,7 @@ function medicine() {
    NEUROSCIENCE
    ===================================================================== */
 function neuroscience() {
-  const b = builder("neuroscience");
+  const b = builder("neuroscience", TARGET_BIG);
   b.hw([
     ["Roughly how many neurons are in the human brain?", "*About 86 billion", "About 86 million", "About 1 trillion", "About 10,000"],
     ["The brain is about 2% of body weight. Roughly what share of the body’s energy does it use?", "*About 20%", "About 2%", "About 50%", "About 5%"],
@@ -635,7 +635,7 @@ function neuroscience() {
    SPORTS
    ===================================================================== */
 function sports() {
-  const b = builder("sports");
+  const b = builder("sports", TARGET_BIG);
   b.hw([
     ["In tennis, what does “love” mean?", "*Zero", "A tie", "Match point", "A perfect serve"],
     ["How long is a marathon?", "*42.195 km", "40 km", "26 km", "50 km"],
@@ -704,7 +704,7 @@ function sports() {
    HISTORY
    ===================================================================== */
 function history() {
-  const b = builder("history");
+  const b = builder("history", TARGET_BIG);
   b.hw([
     ["Was Napoleon really unusually short?", "*No — about 1.69 m, average for his time", "Yes, about 1.50 m", "Yes, about 1.40 m", "He was a giant at 2 m"],
     ["Who first reached the South Pole?", "*Roald Amundsen", "Robert Falcon Scott", "Ernest Shackleton", "Edmund Hillary"],
@@ -761,7 +761,7 @@ function history() {
    ARTS
    ===================================================================== */
 function arts() {
-  const b = builder("arts");
+  const b = builder("arts", TARGET_BIG);
   b.hw([
     ["How many symphonies did Beethoven complete?", "*9", "5", "12", "41"],
     ["Which painter cut off part of his own ear in 1888?", "*Vincent van Gogh", "Paul Gauguin", "Claude Monet", "Edvard Munch"],
@@ -834,7 +834,7 @@ function decoyGroups(b, G, decoys) {
    ENGINEERING
    ===================================================================== */
 function engineering() {
-  const b = builder("engineering", TARGET_NEW);
+  const b = builder("engineering", TARGET_BIG);
   b.hw([
     ["What is the SI unit of force?", "*Newton (N)", "Joule (J)", "Pascal (Pa)", "Watt (W)"],
     ["What is the SI unit of pressure?", "*Pascal (Pa)", "Newton (N)", "Bar", "Joule (J)"],
@@ -2691,7 +2691,7 @@ mal-|bad or badly
 bene-|good or well`;
 
 function english() {
-  const b = builder("english", 5000);
+  const b = builder("english", TARGET_BIG);
   const { r, pick, sample, add, match } = b;
   const rows = s => s.trim().split("\n").map(l => l.split("|").map(x => x.trim()));
   const vocab = rows(EN_VOCAB), idioms = rows(EN_IDIOMS), syn = rows(EN_SYN), ant = rows(EN_ANT),
