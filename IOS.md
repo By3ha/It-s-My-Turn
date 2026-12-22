@@ -6,7 +6,7 @@ The web game is wrapped as a native iOS app with [Capacitor](https://capacitorjs
 |---|---|
 | Bundle ID | `com.by3ha.itsmyturn` |
 | Minimum iOS | 16.0, iPhone and iPad |
-| Version | 1.1 (build 3) |
+| Version | 1.1 (build 4) |
 | Already done in this repo | Xcode project (`ios/`), app icon, launch screen, Sign in with Apple entitlement, “no encryption” export answer, Google URL type, account deletion in the app, chat (16+ check, rules filter, report/hide/delete), privacy policy (`privacy.html`), practice-only disclaimer |
 
 ## What you need
