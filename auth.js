@@ -79,7 +79,6 @@ const MESSAGES = {
   "SIGN_IN_CANCELED": "",
   "auth/account-exists-with-different-credential": "This email already has an account that uses a different sign-in method. Sign in that way instead.",
   "auth/requires-recent-login": "For your security, sign out and sign in again, then delete the account.",
-  "auth/unauthorized-domain": "This web address isn’t on the Firebase project’s list of authorized domains yet (SETUP.md, step 5).",
   "auth/operation-not-allowed": "This sign-in method is switched off in the Firebase project (SETUP.md, step 2).",
   "auth/admin-restricted-operation": "This sign-in method is switched off in the Firebase project (SETUP.md, step 2).",
   "app/not-configured": "Email and Google sign-in aren’t set up yet — add the Firebase keys to firebase-config.js (see SETUP.md). You can play as a guest meanwhile."
@@ -211,6 +210,10 @@ window.HereAuth = {
     if (code === "app/start-failed") {
       const why = startError ? (startError.code || startError.message || String(startError)) : "unknown reason";
       return `Sign-in couldn’t start on this device (${why}). Reload the page; if it keeps happening, play as a guest and tell us what this says.`;
+    }
+    if (code === "auth/unauthorized-domain") {
+      const host = location.hostname || location.protocol.replace(":", "");
+      return `This web address (${host}) isn’t on the Firebase project’s list of authorized domains yet — add “${host}” in Firebase → Authentication → Settings → Authorized domains (SETUP.md, step 5).`;
     }
     if (code && code.startsWith("auth/api-key-not-valid")) return "The Firebase key in firebase-config.js isn’t valid — copy it again from the Firebase console (SETUP.md).";
     return "Something went wrong" + (code ? ` (${code})` : "") + ". Please try again.";
