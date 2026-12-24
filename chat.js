@@ -1,6 +1,7 @@
-/* It’s My Turn — chat
-   One shared room for everyone signed in (email, Google, Apple or an online guest), stored in Cloud Firestore.
-   The Firestore SDK (vendor/firebase/) is loaded only the first time the chat is opened.
+/* It’s My Turn — game chat
+   Each online game has its own chat for the players in it (Cloud Firestore: rooms/{code}/chat). The chat button
+   only shows while you are in an online game; when the host ends the game, its chat is deleted, and an abandoned
+   game’s messages expire after 12 hours. The Firestore SDK is loaded only when it is first needed.
    Chat rules: 16+ only, no sexual talk, no abuse, nothing offensive.
    Players confirm they are 16 or older and agree to the rules before posting; messages with sexual, abusive or
    offensive words are not sent (and are hidden if one ever gets through); any message can be reported (saved for
@@ -13,11 +14,13 @@ const $ = id => document.getElementById(id);
 const C = {
   btn: $("chat-btn"), dot: $("chat-dot"), panel: $("chat"), close: $("chat-close"), list: $("chat-list"),
   form: $("chat-form"), input: $("chat-input"), send: $("chat-send"), gate: $("chat-gate"), rules: $("chat-rules"),
-  agree: $("chat-agree"), under: $("chat-under"), young: $("chat-young"), reminder: $("chat-reminder"), status: $("chat-status")
+  sub: $("chat-sub"), agree: $("chat-agree"), under: $("chat-under"), young: $("chat-young"), reminder: $("chat-reminder"), status: $("chat-status")
 };
 if (!C.panel || !window.HereAuth) return;
 
-let fs = null, db = null, unsub = null, me = null, messages = [], lastSent = 0, seenAt = 0, loading = null;
+let fs = null, db = null, unsub = null, me = null, messages = [], lastSent = 0, seenAt = 0;
+let room = null; // the online game this device is in: { code, host }
+const EXPIRES_MS = 12 * 3600 * 1000;
 
 /* ---------- small helpers ---------- */
 function load(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v === null ? fallback : v; } catch (e) { return fallback; } }
@@ -101,19 +104,14 @@ function chatName(u) {
 /* ---------- Firestore ---------- */
 async function start() {
   if (db) return true;
-  if (!loading) loading = (async () => {
-    await HereAuth.ready;
-    if (!HereAuth.firebaseApp) throw new Error("no-firebase");
-    fs = await import("./vendor/firebase/firebase-firestore.js");
-    db = fs.getFirestore(HereAuth.firebaseApp);
-    return true;
-  })();
-  try { return await loading; } catch (e) { loading = null; throw e; }
+  ({ fs, db } = await HereAuth.firestore());
+  return true;
 }
+const chatCol = () => fs.collection(db, "rooms", room.code, "chat");
 function listen() {
-  if (unsub || !db || !HereAuth.firebaseUser) return;
+  if (unsub || !db || !HereAuth.firebaseUser || !room) return;
   status("Loading messages…", "info");
-  const q = fs.query(fs.collection(db, "messages"), fs.orderBy("createdAt", "desc"), fs.limit(LIMIT));
+  const q = fs.query(chatCol(), fs.orderBy("createdAt", "desc"), fs.limit(LIMIT));
   unsub = fs.onSnapshot(q, snap => {
     messages = snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })).reverse();
     if (!messages.length) status("No messages yet. Say hello!", "info");
@@ -159,6 +157,7 @@ function gate() {
 async function open() {
   C.panel.hidden = false; C.btn.setAttribute("aria-expanded", "true");
   document.body.classList.add("chat-open");
+  if (!room) { close(); return; }
   if (!gate()) { stop(); status(""); C.list.innerHTML = ""; return; }
   try { await start(); listen(); render(); }
   catch (e) { status(navigator.onLine === false ? "You’re offline. The chat needs a connection." : "The chat couldn’t start. Check your connection and try again."); }
@@ -182,7 +181,8 @@ async function post(text) {
   const seq = statusSeq;
   try {
     await start();
-    await fs.addDoc(fs.collection(db, "messages"), { uid: HereAuth.firebaseUser.uid, name: chatName(me), text: text, createdAt: fs.serverTimestamp() });
+    if (!room) return;
+    await fs.addDoc(chatCol(), { uid: HereAuth.firebaseUser.uid, name: chatName(me), text: text, createdAt: fs.serverTimestamp(), expiresAt: fs.Timestamp.fromMillis(Date.now() + EXPIRES_MS) });
     if (seq === statusSeq) status("");
   } catch (e) {
     if (!C.input.value) C.input.value = text;
@@ -193,9 +193,9 @@ async function act(li, what) {
   const m = messages.find(x => x.id === li.dataset.id); if (!m) return;
   li.querySelector(".msg-actions").hidden = true; li.querySelector(".msg-more").setAttribute("aria-expanded", "false");
   try {
-    if (what === "delete") { await fs.deleteDoc(fs.doc(db, "messages", m.id)); }
+    if (what === "delete") { await fs.deleteDoc(fs.doc(db, "rooms", room.code, "chat", m.id)); }
     else if (what === "report") {
-      await fs.addDoc(fs.collection(db, "reports"), { msgId: m.id, uid: m.uid, name: String(m.name).slice(0, 40), text: String(m.text).slice(0, MAX), by: HereAuth.firebaseUser.uid, createdAt: fs.serverTimestamp() });
+      await fs.addDoc(fs.collection(db, "reports"), { msgId: room.code + "/" + m.id, uid: m.uid, name: String(m.name).slice(0, 40), text: String(m.text).slice(0, MAX), by: HereAuth.firebaseUser.uid, createdAt: fs.serverTimestamp() });
       status("Thanks — the message was reported and will be reviewed. You can also hide this person.");
     } else if (what === "block") {
       save(BLOCK_KEY, blocked().concat(m.uid).slice(-500));
@@ -224,11 +224,12 @@ C.list.addEventListener("click", e => {
   } else if (btn) act(li, btn.dataset.act);
 });
 
+function reset() { stop(); messages = []; seenAt = 0; C.list.innerHTML = ""; delete C.panel.dataset.scrolled; status(""); C.dot.hidden = true; }
 HereAuth.onChange(user => {
   const changed = (user && user.uid) !== (me && me.uid);
   me = user;
-  C.btn.hidden = !user;
-  if (changed) { stop(); messages = []; seenAt = 0; C.list.innerHTML = ""; delete C.panel.dataset.scrolled; }
+  C.btn.hidden = !user || !room;
+  if (changed) reset();
   if (!user) { close(); return; }
   if (!C.panel.hidden) open();
 });
@@ -236,13 +237,30 @@ HereAuth.onChange(user => {
 // removes everything this player posted (called before their account is deleted)
 window.HereChat = {
   breaksRules,
+  name: u => chatName(u),
+  // a game ended or was quit: close the chat and forget its messages (the host deletes them from the database)
+  clear() { reset(); close(); },
+  // the online game whose chat to show (code), or null when this device leaves the game: the chat closes and empties
+  setRoom(code, host) {
+    const next = code ? { code, host: !!host } : null;
+    if ((next && next.code) === (room && room.code)) { room = next; return; }
+    room = next; reset(); close();
+    C.btn.hidden = !me || !room;
+    C.sub.textContent = room ? "Players in game " + room.code : "";
+  },
+  // removes everything this player posted (called before their account is deleted): the current game’s chat
+  // and the old shared chat from earlier versions
   async deleteMine() {
     const u = HereAuth.firebaseUser; if (!u) return 0;
     await start();
     stop();
-    const snap = await fs.getDocs(fs.query(fs.collection(db, "messages"), fs.where("uid", "==", u.uid), fs.limit(200)));
-    await Promise.all(snap.docs.map(d => fs.deleteDoc(d.ref)));
-    return snap.size;
+    const cols = [fs.collection(db, "messages")].concat(room ? [chatCol()] : []);
+    let n = 0;
+    for (const col of cols) {
+      const snap = await fs.getDocs(fs.query(col, fs.where("uid", "==", u.uid), fs.limit(200)));
+      await Promise.all(snap.docs.map(d => fs.deleteDoc(d.ref))); n += snap.size;
+    }
+    return n;
   }
 };
 })();

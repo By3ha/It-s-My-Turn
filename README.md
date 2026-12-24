@@ -18,7 +18,8 @@ A team trivia game show: 85,020 questions, 20 topics, 2 to 6 teams.</p>
 - **First team to play 15 questions ends the game.** The highest score wins.
 - **Fresh questions.** Questions already seen on a device are held back until a team’s topics have all been played.
 - **Sign in or jump in.** Play as a guest straight away, or sign in with email or Google (and Apple in the iPhone/iPad app). Accounts can be deleted from the name menu.
-- **Chat (16+).** Signed-in players (online guests too) share one chat room. Players confirm they are 16 or older and agree to the rules: no sexual talk, no abuse, nothing offensive. Messages with sexual, abusive or offensive words (English and Arabic) are not sent, and any message can be reported or its sender hidden. Reports appear in the `reports` collection in the Firebase console.
+- **Play on different devices.** On the setup page, one phone or tablet taps **Host online game** and gets a 6-character code; the other teams tap **Join a game**, enter the code and pick their team. The host’s device runs the game: every device sees the same question, timer and scores, and only the team whose turn it is can answer (on its own device). Teams without a device of their own play on the host’s screen.
+- **Game chat (16+).** Each online game has its own chat for the devices in it. When the host ends or quits the game, its chat is deleted, and anything left behind expires after 12 hours. Players confirm they are 16 or older and agree to the rules: no sexual talk, no abuse, nothing offensive. Messages with sexual, abusive or offensive words (English and Arabic) are not sent, and any message can be reported or its sender hidden. Reports appear in the `reports` collection in the Firebase console.
 - **Works offline.** Once opened online, guests can keep playing without a connection.
 
 ## Topics
@@ -70,8 +71,8 @@ The same game is wrapped as a native iOS app with [Capacitor](https://capacitorj
 | `style.css` | Look and layout (dark theme, phones to desktops) |
 | `script.js` | Game logic: teams, turns, timer, scoring, sounds |
 | `questions.js` | The question bank, generated the same way on every device |
-| `chat.js` | The shared chat room (Cloud Firestore) |
-| `firestore.rules` | Firestore security rules for the chat (`firebase deploy --only firestore:rules`) |
+| `chat.js` | The chat of each online game (Cloud Firestore: `rooms/{code}/chat`) |
+| `firestore.rules` | Firestore security rules for online games and their chat (`firebase deploy --only firestore:rules`) |
 | `auth.js` | Email, Google, Apple and guest sign-in through Firebase, and account deletion |
 | `firebase-config.js` | Your Firebase keys (empty until you add them) |
 | `sw.js` | Offline support |
