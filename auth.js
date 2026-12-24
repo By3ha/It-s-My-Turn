@@ -14,7 +14,7 @@ const native = !!(cap && typeof cap.isNativePlatform === "function" && cap.isNat
 // calls the native FirebaseAuthentication plugin through the Capacitor bridge (no bundler needed)
 function plugin(method, options) { return cap.nativePromise("FirebaseAuthentication", method, options || {}); }
 
-let fb = null, auth = null, app = null, current = null, settled = false, startError = null;
+let fsReady = null, fb = null, auth = null, app = null, current = null, settled = false, startError = null;
 const listeners = [];
 function emit(user, err) { current = user; settled = true; listeners.forEach(fn => fn(user, err)); }
 
@@ -116,6 +116,13 @@ window.HereAuth = {
   // the Firebase app and the signed-in Firebase user (null for device-only guests), used by the chat
   get firebaseApp() { return app; },
   get firebaseUser() { return auth && auth.currentUser; },
+  // Cloud Firestore (online games and their chat), loaded the first time it is needed
+  async firestore() {
+    await ready;
+    if (!app) throw Object.assign(new Error("Firebase isn’t available"), { code: "app/start-failed" });
+    if (!fsReady) fsReady = import("./vendor/firebase/firebase-firestore.js").then(m => ({ fs: m, db: m.getFirestore(app) }));
+    try { return await fsReady; } catch (e) { fsReady = null; throw e; }
+  },
   get user() { return current; },
   // fn(user, error?) runs now (once the first state is known) and on every change
   onChange(fn) { listeners.push(fn); if (settled) fn(current); },

@@ -29,7 +29,7 @@ const els = {
   timer:$("timer"), timerBar:$("timer-bar"), timerNum:$("timer-num"), mascot:$("mascot"), bubble:$("bubble"),
   question:$("question"), answers:$("answers"), feedback:$("feedback"), fbIcon:$("fb-icon"), fbTitle:$("fb-title"), fbMsg:$("fb-msg"), next:$("next-btn"),
   setup:$("setup"), teamSetup:$("team-setup"), summary:$("summary"), start:$("start-btn"), bankTotal:$("bank-total"),
-  turn:$("turn"), turnCard:$("turn-card"), turnAvatar:$("turn-avatar"), turnPre:$("turn-pre"), turnName:$("turn-name"),
+  turn:$("turn"), turnSub:$("turn-sub"), turnCard:$("turn-card"), turnAvatar:$("turn-avatar"), turnPre:$("turn-pre"), turnName:$("turn-name"),
   end:$("end"), endTitle:$("end-title"), endSub:$("end-sub"), podium:$("podium")
 };
 const RING = 2 * Math.PI * 42;
@@ -156,16 +156,22 @@ function drawConfetti() {
 
 /* ---------- game state ---------- */
 const S = { teams:[], cur:0, phase:"setup", q:null, found:new Set(), next:null, used:new Set() };
+// online game across devices: the host runs the game and shares each step; joined devices ("guests") show it
+// and answer for their own team. role: null (one device), "host" or "guest"
+const ON = { role:null, code:null, uid:null, fs:null, db:null, players:{}, lastAct:{}, actN:0, seq:0, qseq:0,
+  unsubRoom:null, unsubPlayers:null, state:null, autoNext:0, lobbyTimer:0, lobbyOpen:false, playersSeen:false };
 let timerId = 0, endAt = 0, lastSec = -1, bannerId = 0, pausedLeft = 0;
 
 // Pause the clock if the screen locks or the player switches apps/tabs, so nobody loses a question to a phone call
+// In an online game the host's clock counts (joined devices only show it), and the pause is shared with everyone.
 document.addEventListener("visibilitychange", () => {
+  if (ON.role === "guest") { if (!document.hidden && actx) audio(); return; }
   if (document.hidden) {
-    if (S.phase === "question" && timerId) { pausedLeft = Math.max(0, endAt - performance.now()); stopTimer(); }
+    if (S.phase === "question" && timerId) { pausedLeft = Math.max(0, endAt - performance.now()); stopTimer(); publish({ paused:true, left:pausedLeft }); }
   } else {
     if (actx) audio();
     if (S.phase === "question" && pausedLeft > 0) {
-      endAt = performance.now() + pausedLeft; pausedLeft = 0;
+      endAt = performance.now() + pausedLeft; publish({ paused:false, left:pausedLeft }); pausedLeft = 0;
       tickTimer(); timerId = setInterval(tickTimer, 100);
     }
   }
@@ -196,9 +202,9 @@ function renderTeams(bumpIdx = -1) {
   }).join("");
 }
 
-function startTimer() {
+function startTimer(left) {
   stopTimer(); pausedLeft = 0;
-  endAt = performance.now() + TIME * 1000; lastSec = -1;
+  endAt = performance.now() + (left == null ? TIME * 1000 : left); lastSec = -1;
   tickTimer(); timerId = setInterval(tickTimer, 100);
 }
 function stopTimer() { clearInterval(timerId); timerId = 0; }
@@ -212,7 +218,7 @@ function tickTimer() {
     if (sec <= 10 && sec > 0) sfx.tick(sec <= 5);
     if (sec === 10 && S.found.size === 0) setMood("nervous", pick(LINES.nervous));
   }
-  if (ms <= 0) { stopTimer(); fail(null); }
+  if (ms <= 0) { stopTimer(); if (ON.role !== "guest") fail(null); } // a joined device waits for the host to call time
 }
 
 /* questions not seen on this device come first; the rest follow once a team's topics have all been played.
@@ -259,25 +265,31 @@ function showQuestion() {
   const order = shuffle([0, 1, 2, 3]);
   S.q = { id:raw.id, cat:raw.cat, q:raw.q, a:order.map(i => raw.a[i]), c:order.map((i, k) => raw.c.includes(i) ? k : -1).filter(k => k >= 0) };
   S.found = new Set(); S.phase = "question";
-
-  const cat = CAT[S.q.cat];
+  paintQuestion({ cat:S.q.cat, q:S.q.q, a:S.q.a, n:S.q.c.length });
+  setMood("idle", pick(S.q.c.length > 1 ? LINES.multi : LINES.idle));
+  renderTeams();
+  startTimer();
+  ON.qseq++;
+  publish({ q:{ cat:S.q.cat, q:S.q.q, a:S.q.a, n:S.q.c.length, seq:ON.qseq }, found:[], wrong:-1, correct:[], fb:null, left:TIME * 1000, paused:false });
+}
+// draws a question (q: { cat, q, a, n = number of right answers }) for the team whose turn it is
+function paintQuestion(q) {
+  const t = S.teams[S.cur], cat = CAT[q.cat];
   els.metaCat.style.setProperty("--cc", cat.color);
   els.metaCat.style.setProperty("--cs", soft(cat.color, .12));
   els.metaCatIcon.innerHTML = svg(cat.icon);
   els.metaCatName.textContent = cat.name;
   els.stage.setAttribute("style", teamVars(S.cur));
   els.metaNum.textContent = `${t.name} · Question ${t.played + 1} of ${FINISH_AT}`;
-  const multi = S.q.c.length > 1;
-  els.metaHint.textContent = multi ? `Select all ${S.q.c.length} correct answers` : "One correct answer";
+  const multi = q.n > 1;
+  els.metaHint.textContent = multi ? `Select all ${q.n} correct answers` : "One correct answer";
   els.metaHint.classList.toggle("multi", multi);
-  els.question.textContent = S.q.q;
-  els.answers.innerHTML = S.q.a.map((txt, i) =>
+  els.question.textContent = q.q;
+  els.answers.innerHTML = q.a.map((txt, i) =>
     `<button class="ans" type="button" id="ans-${i}" data-i="${i}"><span class="letter">${"ABCD"[i]}</span><span class="atext">${esc(txt)}</span></button>`).join("");
   els.feedback.hidden = true;
   els.stage.classList.remove("shake", "enter"); void els.stage.offsetWidth; els.stage.classList.add("enter");
-  setMood("idle", pick(multi ? LINES.multi : LINES.idle));
-  renderTeams();
-  startTimer();
+  watchState();
 }
 
 function choose(i) {
@@ -287,7 +299,7 @@ function choose(i) {
   if (S.q.c.includes(i)) {
     btn.classList.add("right"); btn.disabled = true; S.found.add(i);
     if (S.found.size === S.q.c.length) success(btn);
-    else { sfx.partial(); setMood("happy", `Nice. ${S.q.c.length - S.found.size} more to find.`); }
+    else { sfx.partial(); setMood("happy", `Nice. ${S.q.c.length - S.found.size} more to find.`); publish({ found:Array.from(S.found) }); }
   } else fail(i);
 }
 
@@ -314,35 +326,47 @@ function success(btn) {
   S.next = decideNext(t, true);
   const msg = S.next === null ? `+${POINTS} points. ${t.name} has played ${FINISH_AT} questions — that ends the game!` : `+${POINTS} points. ${t.name} keeps the turn.`;
   setMood("happy", t.streak >= 3 ? `${t.streak} in a row! Unstoppable.` : pick(LINES.happy));
-  showFeedback("good", pick(["Correct", "Nailed it", "Spot on", "That’s right"]), msg);
+  const fb = { kind:"good", title:pick(["Correct", "Nailed it", "Spot on", "That’s right"]), msg, label:nextLabel() };
+  showFeedback(fb);
   renderTeams(S.cur);
+  revealed({ fb, found:Array.from(S.found), correct:S.q.c, wrong:-1 });
 }
 
 function fail(i) {
   stopTimer(); S.phase = "reveal";
   const t = S.teams[S.cur];
   t.streak = 0; t.results[t.played] = "no"; t.played++;
-  if (i !== null) els.answers.children[i].classList.add("wrong");
-  lockAnswers();
-  setTimeout(() => S.q.c.forEach(k => { const b = els.answers.children[k]; if (b && !b.classList.contains("right")) { b.classList.remove("dim"); b.classList.add("right"); } }), i === null ? 300 : 900);
-  els.stage.classList.remove("shake"); void els.stage.offsetWidth; els.stage.classList.add("shake");
+  showWrong(i, S.q.c);
   if (i === null) { sfx.timeout(); setMood("shocked", pick(LINES.timeout)); } else { sfx.wrong(); setMood("sad", pick(LINES.sad)); }
   S.next = decideNext(t, false);
   const msg = S.next === null ? `${t.name} has played ${FINISH_AT} questions — that ends the game.` : `Turn passes to ${S.teams[S.next].name}.`;
-  showFeedback("bad", i === null ? "Time’s up" : pick(["Wrong", "Not quite", "Nope", "Oops"]), msg);
+  const fb = { kind:"bad", title:i === null ? "Time’s up" : pick(["Wrong", "Not quite", "Nope", "Oops"]), msg, label:nextLabel() };
+  showFeedback(fb);
   renderTeams();
+  revealed({ fb, found:Array.from(S.found), correct:S.q.c, wrong:i === null ? -1 : i });
 }
+// marks the wrong pick (i, or null when time ran out), then shows the right answers c
+function showWrong(i, c) {
+  if (i !== null && i >= 0 && els.answers.children[i]) els.answers.children[i].classList.add("wrong");
+  lockAnswers();
+  setTimeout(() => c.forEach(k => { const b = els.answers.children[k]; if (b && !b.classList.contains("right")) { b.classList.remove("dim"); b.classList.add("right"); } }), i === null || i < 0 ? 300 : 900);
+  els.stage.classList.remove("shake"); void els.stage.offsetWidth; els.stage.classList.add("shake");
+}
+const nextLabel = () => S.next === null ? "See results" : S.next === S.cur ? "Next question" : `Hand over to ${S.teams[S.next].name}`;
 
-function showFeedback(kind, title, msg) {
-  els.feedback.className = "feedback " + kind; els.feedback.hidden = false;
-  els.fbIcon.innerHTML = kind === "good" ? ICON_OK : ICON_NO;
-  els.fbTitle.textContent = title; els.fbMsg.textContent = msg;
-  els.next.textContent = S.next === null ? "See results" : S.next === S.cur ? "Next question" : `Hand over to ${S.teams[S.next].name}`;
-  setTimeout(() => { if (S.phase === "reveal") els.next.focus({ preventScroll:true }); }, 50);
+function showFeedback(fb) {
+  els.feedback.className = "feedback " + fb.kind; els.feedback.hidden = false;
+  els.fbIcon.innerHTML = fb.kind === "good" ? ICON_OK : ICON_NO;
+  els.fbTitle.textContent = fb.title; els.fbMsg.textContent = fb.msg;
+  els.next.textContent = fb.label;
+  els.next.hidden = !canNext();
+  setTimeout(() => { if (S.phase === "reveal" && !els.next.hidden) els.next.focus({ preventScroll:true }); }, 50);
 }
 
 function proceed() {
   if (S.phase !== "reveal") return;
+  if (ON.role === "guest") { if (canNext()) { sfx.pop(); act("next"); els.next.disabled = true; } return; }
+  clearTimeout(ON.autoNext);
   sfx.pop();
   if (S.next === null) return endGame();
   if (S.next !== S.cur) { S.cur = S.next; showTurn("Next up"); } else showQuestion();
@@ -353,13 +377,19 @@ function showTurn(pre) {
   const t = S.teams[S.cur];
   els.turnPre.textContent = pre; els.turnName.textContent = t.name; els.turnAvatar.textContent = initial(t.name);
   els.turnCard.setAttribute("style", teamVars(S.cur));
+  els.turnSub.textContent = turnSub();
   els.turn.hidden = false; sfx.whistle();
   clearTimeout(bannerId);
   bannerId = setTimeout(() => { els.turn.hidden = true; showQuestion(); }, 1700);
+  publish({ pre, q:null, fb:null });
 }
 
 function endGame() {
   S.phase = "end"; stopTimer(); renderTeams();
+  showResults();
+  publish({});
+}
+function showResults() {
   const ranked = S.teams.map((t, i) => Object.assign({}, t, { i })).sort((a, b) => b.score - a.score);
   const top = ranked.filter(t => t.score === ranked[0].score);
   els.endTitle.textContent = top.length === 1 ? `${top[0].name} wins` : top.length === 2 ? `${top[0].name} & ${top[1].name} tie` : top.length === S.teams.length ? "Everyone ties" : `${top.length}-way tie`;
@@ -472,6 +502,7 @@ function updateSummary() {
   els.summary.classList.toggle("warn", missing.length > 0);
   els.summary.textContent = missing.length ? `${missing.map(teamName).join(", ")} ${missing.length === 1 ? "needs" : "need"} at least one topic.` : `${setup.count} teams ready. Names, colours and topics can all differ.`;
   els.start.disabled = missing.length > 0;
+  if (ON.role === "host") { clearTimeout(ON.lobbyTimer); ON.lobbyTimer = setTimeout(publishLobby, 700); }
 }
 
 $("team-count").addEventListener("click", e => {
@@ -517,6 +548,8 @@ function newGame() {
 }
 
 function openSetup() {
+  // the host quitting a game takes everyone back to the lobby, and that game's chat is deleted
+  if (ON.role === "host" && S.phase !== "setup") { clearTimeout(ON.autoNext); backToLobby(); }
   stopTimer(); clearTimeout(bannerId); S.phase = "setup";
   els.turn.hidden = true; els.end.hidden = true;
   renderSetup(); els.setup.hidden = false; els.setup.scrollTop = 0;
@@ -604,6 +637,7 @@ HereAuth.onChange((user, err) => {
   A.splash.hidden = true;
   if (err) { const m = HereAuth.message(err); if (m) showMsg(m); }
   if (!user) {
+    if (ON.role) leaveGame(true);
     lastUid = null;
     stopTimer(); clearTimeout(bannerId); S.phase = "setup";
     els.setup.hidden = true; els.turn.hidden = true; els.end.hidden = true; document.body.classList.remove("in-setup");
@@ -623,17 +657,358 @@ HereAuth.onChange((user, err) => {
     : "Delete your account and the teams saved with it? This can’t be undone.";
   if (user.uid === lastUid) return; // same person, e.g. their name was just saved
   lastUid = user.uid;
+  if (!user.guest || HereAuth.firebaseUser) cleanupHosted(user.uid);
   loadSetup();
   S.teams = setup.teams.slice(0, setup.count).map(t => ({ name:t.name, color:t.color, score:0, streak:0, played:0, results:[] }));
   renderTeams(); openSetup();
 });
 
+/* ---------- online game: teams play together from different devices ----------
+   rooms/{code}            the game: host uid, status (lobby / playing / ended) and the shared state of the game
+   rooms/{code}/players    one document per device: name, team (−1 = watching) and its last tap (act)
+   rooms/{code}/chat       the game's chat (chat.js)
+   Every document carries expiresAt: after 12 hours nobody can open a game nobody ended, and the host's device
+   deletes it the next time the app opens (cleanupHosted). */
+const HOSTING_KEY = "hereiam.hosting.", ROOM_MS = 12 * 3600 * 1000, CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const L = {
+  overlay:$("lobby"), join:$("lobby-join"), room:$("lobby-room"), close:$("lobby-close"), joinForm:$("join-form"), joinCode:$("join-code"),
+  joinMsg:$("join-msg"), joinBtn:$("join-submit"), code:$("room-code"), help:$("lobby-help"), pick:$("team-pick"), players:$("players"),
+  status:$("lobby-status"), start:$("lobby-start"), edit:$("lobby-edit"), leave:$("lobby-leave"), msg:$("lobby-msg"),
+  card:$("online-card"), sub:$("online-sub"), hostBtn:$("host-btn"), joinOpen:$("join-btn"), show:$("show-code-btn"), end:$("end-online-btn"),
+  toast:$("toast")
+};
+const roomRef = () => ON.fs.doc(ON.db, "rooms", ON.code);
+const playerRef = uid => ON.fs.doc(ON.db, "rooms", ON.code, "players", uid || ON.uid);
+const expiry = () => ON.fs.Timestamp.fromMillis(Date.now() + ROOM_MS);
+const myTeam = () => { const p = ON.players[ON.uid]; return p && Number.isInteger(p.team) ? p.team : -1; };
+const guestsOn = ti => Object.keys(ON.players).some(uid => uid !== ON.uid && ON.players[uid].team === ti);
+// who may answer on this device: anyone on one device; the current team's devices online
+// (the host also answers for teams that have no device of their own)
+function canAnswer() {
+  if (ON.role === "guest") return myTeam() === S.cur;
+  if (ON.role === "host") return myTeam() === S.cur || !guestsOn(S.cur);
+  return true;
+}
+const canNext = () => ON.role !== "guest" || myTeam() === S.cur;
+function turnSub() {
+  if (!ON.role) return "You’re on.";
+  return canAnswer() ? "You’re on." : ON.role === "host" && myTeam() < 0 ? "Answering on their device." : "Watch along — it’s their turn.";
+}
+// on devices that are only watching this turn, the answers are locked and the hint says who is answering
+function watchState() {
+  if (!ON.role || S.phase !== "question" && ON.role !== "guest") return;
+  const mine = canAnswer();
+  els.answers.classList.toggle("watching", !mine);
+  if (!mine) els.metaHint.textContent = `${S.teams[S.cur].name} is answering`;
+}
+function tap(i) {
+  if (S.phase !== "question" || !canAnswer()) return;
+  if (ON.role === "guest") {
+    const b = els.answers.children[i]; if (!b || b.disabled || b.classList.contains("pending")) return;
+    b.classList.add("pending"); act("answer", i); return;
+  }
+  choose(i);
+}
+function act(type, i) {
+  ON.actN = Math.max(ON.actN + 1, Date.now());
+  ON.fs.updateDoc(playerRef(), { act:{ type, i:i == null ? -1 : i, q:ON.state && ON.state.q ? ON.state.q.seq : 0, n:ON.actN } })
+    .catch(e => toast("Couldn’t reach the game (" + (e.code || "error") + ")."));
+}
+function toast(text) {
+  L.toast.textContent = text; L.toast.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { L.toast.hidden = true; }, 4200);
+}
+const shareTeams = () => S.teams.map(t => ({ name:t.name, color:t.color, score:t.score, streak:t.streak, played:t.played, results:t.results.map(r => r || ""), ncats:(t.cats || []).length }));
+const lobbyTeams = () => setup.teams.slice(0, setup.count).map((t, i) => ({ name:teamName(i), color:t.color, score:0, streak:0, played:0, results:[], ncats:t.cats.size }));
+
+// host: share the current step of the game with every device
+function publish(patch) {
+  if (ON.role !== "host" || !ON.code) return;
+  const st = Object.assign({
+    status:S.phase === "end" ? "ended" : "playing", phase:S.phase, cur:S.cur, teams:shareTeams(),
+    mood:els.mascot.getAttribute("data-mood") || "idle", line:els.bubble.textContent, seq:++ON.seq
+  }, patch);
+  ON.fs.updateDoc(roomRef(), st).catch(e => toast("The online game didn’t update (" + (e.code || "error") + ")."));
+}
+// host: after an answer, devices see the result; the game moves on by itself if nobody taps Next
+function revealed(patch) {
+  publish(Object.assign({ phase:"reveal" }, patch));
+  if (ON.role === "host") { clearTimeout(ON.autoNext); const q = ON.qseq; ON.autoNext = setTimeout(() => { if (S.phase === "reveal" && ON.qseq === q) proceed(); }, 12000); }
+}
+function publishLobby() {
+  if (ON.role !== "host" || S.phase !== "setup") return;
+  ON.fs.updateDoc(roomRef(), { status:"lobby", phase:"lobby", teams:lobbyTeams(), q:null, fb:null, seq:++ON.seq }).catch(() => {});
+}
+// host: back to the lobby (players stay connected); the finished game's chat is deleted
+function backToLobby() {
+  S.phase = "setup";
+  HereChat.clear();
+  publishLobby();
+  purgeChat(ON.code);
+}
+async function purgeChat(code, fs = ON.fs, db = ON.db) {
+  if (!fs || !code) return;
+  for (let k = 0; k < 20; k++) {
+    const snap = await fs.getDocs(fs.query(fs.collection(db, "rooms", code, "chat"), fs.limit(200))).catch(() => null);
+    if (!snap || !snap.size) return;
+    await Promise.all(snap.docs.map(d => fs.deleteDoc(d.ref).catch(() => {})));
+  }
+}
+
+// the host deletes a game with everything in it: devices are told first, then the chat, the players and the game go
+async function deleteRoom(fs, db, code) {
+  await fs.updateDoc(fs.doc(db, "rooms", code), { status:"closed", teams:[] }).catch(() => {});
+  await purgeChat(code, fs, db);
+  const snap = await fs.getDocs(fs.collection(db, "rooms", code, "players")).catch(() => null);
+  if (snap) await Promise.all(snap.docs.map(d => fs.deleteDoc(d.ref).catch(() => {})));
+  await fs.deleteDoc(fs.doc(db, "rooms", code)).catch(() => {});
+}
+// a game this device hosted but never ended (the app was closed or crashed) is deleted the next time it opens
+async function cleanupHosted(uid) {
+  let code = null; try { code = localStorage.getItem(HOSTING_KEY + uid); } catch (_) {}
+  if (!code || ON.role) return;
+  try {
+    const { fs, db } = await HereAuth.firestore();
+    if (ON.role || !HereAuth.firebaseUser || HereAuth.firebaseUser.uid !== uid) return;
+    await deleteRoom(fs, db, code);
+    localStorage.removeItem(HOSTING_KEY + uid);
+  } catch (_) {}
+}
+
+async function hostGame() {
+  const u = HereAuth.firebaseUser;
+  if (!u) { toast("Online games need an online account. Sign out, then sign in or play as a guest while connected."); return; }
+  if (setup.teams.slice(0, setup.count).some(t => !t.cats.size)) { toast("Every team needs at least one topic first."); return; }
+  L.hostBtn.disabled = true;
+  try {
+    Object.assign(ON, await HereAuth.firestore());
+    ON.uid = u.uid; ON.role = "host"; ON.seq = 0; ON.qseq = 0; ON.players = {}; ON.lastAct = {}; ON.playersSeen = false;
+    for (let tries = 0; ; tries++) {
+      ON.code = Array.from({ length:6 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join("");
+      try {
+        await ON.fs.setDoc(roomRef(), { host:u.uid, status:"lobby", phase:"lobby", cur:0, seq:0, teams:lobbyTeams(), createdAt:ON.fs.serverTimestamp(), expiresAt:expiry() });
+        break;
+      } catch (e) { if (e.code !== "permission-denied" || tries >= 4) throw e; } // that code is taken: try another
+    }
+    await ON.fs.setDoc(playerRef(), { name:HereChat.name(HereAuth.user), team:0, joinedAt:ON.fs.serverTimestamp(), expiresAt:expiry() });
+    try { localStorage.setItem(HOSTING_KEY + u.uid, ON.code); } catch (_) {}
+    listenPlayers();
+    HereChat.setRoom(ON.code, true);
+    openLobby();
+  } catch (e) {
+    ON.role = null; ON.code = null;
+    toast(navigator.onLine === false ? "You’re offline. Online games need a connection." : "Couldn’t start an online game (" + (e.code || "error") + ").");
+  } finally { L.hostBtn.disabled = false; }
+}
+
+async function joinGame(raw) {
+  const code = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const u = HereAuth.firebaseUser;
+  L.joinMsg.textContent = "";
+  if (!u) { L.joinMsg.textContent = "Online games need an online account. Sign out, then sign in or play as a guest while connected."; return; }
+  if (code.length !== 6) { L.joinMsg.textContent = "Game codes have 6 letters and numbers."; return; }
+  L.joinBtn.disabled = true; L.joinBtn.textContent = "Joining…";
+  try {
+    Object.assign(ON, await HereAuth.firestore());
+    const snap = await ON.fs.getDoc(ON.fs.doc(ON.db, "rooms", code));
+    if (!snap.exists()) { L.joinMsg.textContent = "There’s no game with that code. Check it on the host’s screen."; return; }
+    if (snap.data().host === u.uid) { L.joinMsg.textContent = "That’s the game you’re hosting on this account — join from another account or device."; return; }
+    ON.code = code; ON.uid = u.uid; ON.role = "guest"; ON.players = {}; ON.state = null; ON.actN = Date.now();
+    await ON.fs.setDoc(playerRef(), { name:HereChat.name(HereAuth.user), team:-1, joinedAt:ON.fs.serverTimestamp(), expiresAt:expiry() });
+    listenPlayers();
+    ON.unsubRoom = ON.fs.onSnapshot(roomRef(), s => {
+      if (!s.exists()) { leaveGame(false, "The host ended the online game."); return; }
+      applyState(s.data());
+    }, () => leaveGame(false, "Lost the connection to the online game."));
+    HereChat.setRoom(code, false);
+    document.body.classList.add("online-guest"); $("restart-btn").textContent = "Leave game"; $("again-btn").textContent = "Leave game";
+    openLobby();
+  } catch (e) {
+    ON.role = null; ON.code = null;
+    L.joinMsg.textContent = navigator.onLine === false ? "You’re offline. Joining needs a connection." : "Couldn’t join (" + (e.code || "error") + "). Try again.";
+  } finally { L.joinBtn.disabled = false; L.joinBtn.textContent = "Join"; }
+}
+
+function listenPlayers() {
+  ON.playersSeen = false;
+  ON.unsubPlayers = ON.fs.onSnapshot(ON.fs.collection(ON.db, "rooms", ON.code, "players"), snap => {
+    const first = !ON.playersSeen; ON.playersSeen = true;
+    ON.players = {};
+    snap.docs.forEach(d => { ON.players[d.id] = d.data(); });
+    if (ON.role === "host") snap.docs.forEach(d => {
+      const p = d.data(), a = p.act;
+      if (!a || d.id === ON.uid || !(a.n > (ON.lastAct[d.id] || 0))) return;
+      ON.lastAct[d.id] = a.n;
+      if (!first) hostAction(p, a);
+    });
+    if (ON.role === "guest" && !ON.players[ON.uid]) { leaveGame(false, "You were removed from the online game."); return; }
+    renderLobby();
+    if (S.phase === "question") watchState();
+  }, () => {});
+}
+// host: a tap from another device counts only for the team whose turn it is, and only for the current question
+function hostAction(p, a) {
+  if (p.team !== S.cur) return;
+  if (a.type === "answer" && S.phase === "question" && a.q === ON.qseq && Number.isInteger(a.i) && a.i >= 0 && a.i < 4) choose(a.i);
+  else if (a.type === "next" && S.phase === "reveal" && a.q === ON.qseq) proceed();
+}
+
+// guest: show the host's game exactly as it is now
+function applyState(st) {
+  const prev = ON.state; ON.state = st;
+  S.teams = (st.teams || []).map(t => Object.assign({}, t, { cats:new Array(t.ncats || 0), results:t.results || [] }));
+  S.cur = st.cur || 0;
+  if (st.status === "closed") { leaveGame(false, "The host ended the online game."); return; }
+  if (st.status === "lobby" || st.phase === "lobby") {
+    if (prev && prev.status !== "lobby" && prev.phase !== "lobby") HereChat.clear(); // that game is over: its chat goes
+    stopTimer(); clearTimeout(bannerId);
+    S.phase = "setup"; els.turn.hidden = true; els.end.hidden = true;
+    renderTeams(); openLobby(); return;
+  }
+  if (ON.lobbyOpen && prev && (prev.status === "lobby" || prev.phase === "lobby")) closeLobby(); // the host started the game
+  els.setup.hidden = true; document.body.classList.remove("in-setup");
+  const newQ = st.q && (!prev || !prev.q || prev.q.seq !== st.q.seq);
+  if (st.line && (!prev || prev.line !== st.line)) setMood(st.mood || "idle", st.line);
+  if (st.phase === "banner") {
+    stopTimer(); els.end.hidden = true;
+    if (!prev || prev.phase !== "banner" || prev.cur !== st.cur) {
+      S.phase = "banner";
+      const t = S.teams[S.cur];
+      els.turnPre.textContent = st.pre || "Next up"; els.turnName.textContent = t.name; els.turnAvatar.textContent = initial(t.name);
+      els.turnCard.setAttribute("style", teamVars(S.cur)); els.turnSub.textContent = turnSub();
+      els.turn.hidden = false; sfx.whistle();
+    }
+    S.phase = "banner"; renderTeams();
+  } else if (st.phase === "question" && st.q) {
+    els.turn.hidden = true; els.end.hidden = true;
+    S.phase = "question";
+    if (newQ || !prev || prev.phase !== "question") { paintQuestion(st.q); startTimer(st.left); }
+    const before = prev && !newQ ? (prev.found || []).length : 0;
+    (st.found || []).forEach(k => { const b = els.answers.children[k]; if (b) { b.classList.add("right"); b.disabled = true; } });
+    if ((st.found || []).length > before) sfx.partial();
+    [...els.answers.children].forEach(b => b.classList.remove("pending"));
+    if (st.paused) { stopTimer(); endAt = performance.now() + (st.left || 0); tickTimer(); stopTimer(); }
+    else if (prev && prev.paused && !newQ) startTimer(st.left);
+    watchState(); renderTeams();
+  } else if (st.phase === "reveal" && st.q && st.fb) {
+    els.turn.hidden = true; els.end.hidden = true;
+    const first = newQ || !prev || prev.phase !== "reveal";
+    if (newQ || !prev || !prev.q || prev.phase === "banner") paintQuestion(st.q);
+    S.phase = "reveal"; stopTimer();
+    if (first) {
+      [...els.answers.children].forEach(b => b.classList.remove("pending"));
+      (st.found || []).forEach(k => { const b = els.answers.children[k]; if (b) b.classList.add("right"); });
+      if (st.fb.kind === "good") {
+        lockAnswers(); sfx.correct();
+        const b = els.answers.children[(st.found || [])[0]];
+        if (b) { const r = b.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 90); }
+      } else {
+        showWrong(st.wrong >= 0 ? st.wrong : null, st.correct || []);
+        if (st.wrong >= 0) sfx.wrong(); else sfx.timeout();
+      }
+      els.next.disabled = false;
+      showFeedback(st.fb);
+      renderTeams(st.fb.kind === "good" ? S.cur : -1);
+    }
+  } else if (st.phase === "end") {
+    stopTimer(); els.turn.hidden = true;
+    if (!prev || prev.phase !== "end") { S.phase = "end"; renderTeams(); showResults(); }
+  }
+}
+
+// lobby: the game code, who has joined, and which team each device plays for
+function openLobby() { ON.lobbyOpen = true; L.overlay.hidden = false; document.body.classList.add("lobby-open"); L.join.hidden = !!ON.role; L.room.hidden = !ON.role; renderLobby(); }
+function closeLobby() { ON.lobbyOpen = false; L.overlay.hidden = true; document.body.classList.remove("lobby-open"); }
+function renderLobby() {
+  renderOnlineCard();
+  if (!ON.role || !ON.lobbyOpen) return;
+  const host = ON.role === "host", st = ON.state;
+  const teams = host ? lobbyTeams() : (st && st.teams) || [];
+  const mine = myTeam(), playing = !host && st && st.status !== "lobby" && st.phase !== "lobby";
+  L.code.textContent = ON.code;
+  L.help.textContent = host ? "On the other phones or tablets: open It’s My Turn, tap “Join a game” and enter this code." : "You’re in. Pick the team you’re playing for.";
+  L.pick.innerHTML = teams.map((t, i) => `<button type="button" class="tpick" data-team="${i}" aria-pressed="${mine === i}" style="${colorVars(t.color)}"><span class="avatar sm">${esc(initial(t.name))}</span>${esc(t.name)}</button>`).join("") +
+    `<button type="button" class="tpick watch" data-team="-1" aria-pressed="${mine === -1}">${host ? "Just host" : "Just watch"}</button>`;
+  const list = Object.entries(ON.players).sort((a, b) => ((a[1].joinedAt && a[1].joinedAt.seconds) || 0) - ((b[1].joinedAt && b[1].joinedAt.seconds) || 0));
+  const hostUid = host ? ON.uid : null;
+  L.players.innerHTML = list.map(([uid, p]) => {
+    const t = teams[p.team];
+    return `<li><span class="pdot" style="${t ? colorVars(t.color) : ""}"></span><b>${esc(p.name)}${uid === ON.uid ? " (you)" : ""}</b><span>${t ? esc(t.name) : "Watching"}${uid === hostUid ? " · host" : ""}</span></li>`;
+  }).join("");
+  const others = list.length - 1;
+  L.status.textContent = host
+    ? (others ? `${others} ${others === 1 ? "device has" : "devices have"} joined.` : "Waiting for the other devices to join…") + " Teams without a device are played on this screen."
+    : playing ? "The game is on." : "Waiting for the host to start the game…";
+  L.start.hidden = !host && !playing;
+  L.start.textContent = host ? "Start game" : "Go to the game";
+  L.edit.hidden = !host;
+  L.leave.textContent = host ? "End online game" : "Leave game";
+  L.close.hidden = !host;
+}
+function renderOnlineCard() {
+  const hosting = ON.role === "host";
+  L.hostBtn.hidden = L.joinOpen.hidden = hosting;
+  L.show.hidden = L.end.hidden = !hosting;
+  const n = Object.keys(ON.players).length - 1;
+  L.sub.textContent = hosting
+    ? `Online game ${ON.code} · ${n > 0 ? n + (n === 1 ? " device" : " devices") + " joined" : "no other devices yet"}. “Start game” starts it on every device.`
+    : "Host the game here, and the other teams join from their own phones or tablets.";
+}
+async function setMyTeam(i) {
+  if (!ON.role) return;
+  sfx.toggle(true);
+  if (ON.players[ON.uid]) ON.players[ON.uid].team = i;
+  renderLobby();
+  try { await ON.fs.updateDoc(playerRef(), { team:i }); } catch (e) { toast("Couldn’t change team (" + (e.code || "error") + ")."); }
+}
+
+// leaving: a guest removes itself; the host ending the game deletes the game, its players and its chat
+async function leaveGame(quiet, notice) {
+  const role = ON.role, code = ON.code, uid = ON.uid, fs = ON.fs, db = ON.db;
+  if (!role) return;
+  if (ON.unsubRoom) ON.unsubRoom(); if (ON.unsubPlayers) ON.unsubPlayers();
+  clearTimeout(ON.autoNext); clearTimeout(ON.lobbyTimer);
+  Object.assign(ON, { role:null, code:null, players:{}, lastAct:{}, state:null, unsubRoom:null, unsubPlayers:null });
+  HereChat.setRoom(null);
+  document.body.classList.remove("online-guest"); $("restart-btn").textContent = "New game"; $("again-btn").textContent = "Play again";
+  if (role === "guest") { S.teams = setup.teams.slice(0, setup.count).map(t => ({ name:t.name, color:t.color, score:0, streak:0, played:0, results:[] })); renderTeams(); }
+  els.answers.classList.remove("watching"); els.next.hidden = false; els.next.disabled = false;
+  closeLobby();
+  if (notice) toast(notice);
+  if (role === "guest") fs.deleteDoc(fs.doc(db, "rooms", code, "players", uid)).catch(() => {});
+  else {
+    try { localStorage.removeItem(HOSTING_KEY + uid); } catch (_) {}
+    await deleteRoom(fs, db, code);
+  }
+  if (!quiet && S.phase !== "setup") { S.phase = "ended"; openSetup(); }
+  else if (!quiet && role === "guest") openSetup();
+  renderOnlineCard();
+}
+
+L.hostBtn.addEventListener("click", () => { sfx.pop(); hostGame(); });
+L.joinOpen.addEventListener("click", () => { sfx.pop(); openLobby(); L.joinMsg.textContent = ""; setTimeout(() => L.joinCode.focus(), 50); });
+L.show.addEventListener("click", () => { sfx.pop(); openLobby(); });
+L.end.addEventListener("click", () => { sfx.pop(); leaveGame(); });
+L.close.addEventListener("click", () => { sfx.pop(); closeLobby(); if (ON.role === "host" && S.phase !== "setup") openSetup(); });
+L.joinForm.addEventListener("submit", e => { e.preventDefault(); joinGame(L.joinCode.value); });
+L.joinCode.addEventListener("input", () => { L.joinCode.value = L.joinCode.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6); });
+L.pick.addEventListener("click", e => { const b = e.target.closest(".tpick"); if (b) setMyTeam(+b.dataset.team); });
+L.start.addEventListener("click", () => {
+  sfx.pop();
+  if (ON.role === "guest") { closeLobby(); if (ON.state) { const st = ON.state; ON.state = null; applyState(st); } return; }
+  if (setup.teams.slice(0, setup.count).some(t => !t.cats.size)) { closeLobby(); updateSummary(); return; }
+  closeLobby(); audio(); sfx.honk(); newGame();
+});
+L.edit.addEventListener("click", () => { sfx.pop(); closeLobby(); });
+L.leave.addEventListener("click", () => { sfx.pop(); leaveGame(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && ON.lobbyOpen && (!ON.role || ON.role === "host")) { closeLobby(); } });
+
 /* ---------- wiring ---------- */
 $("setup-form").addEventListener("submit", e => { e.preventDefault(); audio(); sfx.honk(); newGame(); });
-els.answers.addEventListener("click", e => { const b = e.target.closest(".ans"); if (b) choose(+b.dataset.i); });
+els.answers.addEventListener("click", e => { const b = e.target.closest(".ans"); if (b) tap(+b.dataset.i); });
 els.next.addEventListener("click", proceed);
-$("again-btn").addEventListener("click", () => { sfx.pop(); openSetup(); });
-$("restart-btn").addEventListener("click", () => { sfx.pop(); openSetup(); });
+$("again-btn").addEventListener("click", () => { sfx.pop(); if (ON.role === "guest") leaveGame(); else openSetup(); });
+$("restart-btn").addEventListener("click", () => { sfx.pop(); if (ON.role === "guest") leaveGame(); else openSetup(); });
 $("mute-btn").addEventListener("click", e => {
   muted = !muted;
   e.currentTarget.setAttribute("aria-pressed", String(muted));
@@ -646,7 +1021,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !A.menu.hidden) { A.menu.hidden = true; A.userBtn.setAttribute("aria-expanded", "false"); return; }
   if (S.phase === "question") {
     const k = "1234".indexOf(e.key) >= 0 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase());
-    if (k >= 0 && e.key.length === 1) { e.preventDefault(); choose(k); }
+    if (k >= 0 && e.key.length === 1) { e.preventDefault(); tap(k); }
   } else if (S.phase === "reveal" && (e.key === "Enter" || e.key === " ")) {
     e.preventDefault(); proceed();
   }

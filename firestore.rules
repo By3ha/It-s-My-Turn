@@ -1,5 +1,5 @@
 rules_version = '2';
-// Firestore security rules for the in-game chat (deploy: firebase deploy --only firestore:rules)
+// Firestore security rules for online games and their chat (deploy: firebase deploy --only firestore:rules)
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
@@ -10,21 +10,72 @@ service cloud.firestore {
       return !v.lower().matches('(?s).*(fuck|porn|nigg|cunt|whore|slut|blowjob|nudes|bitch|motherf|faggot|kill yourself|asshole|سكس|شرموط|قحب|منيوك).*');
     }
 
-    // chat messages: any signed-in player (guests included) can read the room and post as themselves
+    function isRoom(code) { return code.matches('^[A-Z0-9]{6}$'); }
+    function roomPath(code) { return /databases/$(database)/documents/rooms/$(code); }
+    function isHost(code) { return signedIn() && get(roomPath(code)).data.host == request.auth.uid; }
+    // a game is live for 12 hours; after that nobody can open it or its chat, and the host's device deletes it
+    function live(code) { return get(roomPath(code)).data.expiresAt > request.time; }
+    function inRoom(code) { return signedIn() && exists(/databases/$(database)/documents/rooms/$(code)/players/$(request.auth.uid)); }
+    // every online-game document carries expiresAt, at most a day ahead (a Firestore TTL policy can delete them on the Blaze plan)
+    function expires(v) { return v is timestamp && v > request.time && v < request.time + duration.value(25, 'h'); }
+
+    // online games: the host's device runs the game and shares each step here; other devices join with the code
+    match /rooms/{code} {
+      allow get: if signedIn() && (resource == null || resource.data.expiresAt > request.time || resource.data.host == request.auth.uid);
+      allow list: if false;
+      allow create: if signedIn() && isRoom(code)
+        && request.resource.data.host == request.auth.uid
+        && expires(request.resource.data.expiresAt)
+        && request.resource.data.teams is list && request.resource.data.teams.size() <= 6;
+      allow update: if signedIn() && resource.data.host == request.auth.uid
+        && request.resource.data.host == resource.data.host
+        && request.resource.data.expiresAt == resource.data.expiresAt
+        && request.resource.data.teams is list && request.resource.data.teams.size() <= 6;
+      allow delete: if signedIn() && resource.data.host == request.auth.uid;
+
+      // one document per device in the game: its player name, the team it plays for (-1 = watching) and its last tap
+      match /players/{uid} {
+        allow read: if (inRoom(code) && live(code)) || isHost(code);
+        allow create: if signedIn() && uid == request.auth.uid && exists(roomPath(code))
+          && request.resource.data.keys().hasOnly(['name', 'team', 'joinedAt', 'expiresAt'])
+          && str(request.resource.data.name, 40) && clean(request.resource.data.name)
+          && request.resource.data.team is int && request.resource.data.team >= -1 && request.resource.data.team <= 5
+          && request.resource.data.joinedAt == request.time
+          && expires(request.resource.data.expiresAt);
+        allow update: if signedIn() && uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['team', 'act'])
+          && request.resource.data.team is int && request.resource.data.team >= -1 && request.resource.data.team <= 5
+          && (!('act' in request.resource.data) || (request.resource.data.act is map
+              && request.resource.data.act.keys().hasOnly(['type', 'i', 'q', 'n'])
+              && request.resource.data.act.type in ['answer', 'next']));
+        allow delete: if signedIn() && (uid == request.auth.uid || isHost(code));
+      }
+
+      // the game's chat (16+, no sexual talk, no abuse, nothing offensive): only devices in the game read and post;
+      // the host deletes it when the game ends, and abandoned messages expire
+      match /chat/{id} {
+        allow get: if (inRoom(code) && live(code)) || isHost(code);
+        allow list: if ((inRoom(code) && live(code)) || isHost(code)) && request.query.limit <= 200;
+        allow create: if inRoom(code) && live(code)
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'createdAt', 'expiresAt'])
+          && request.resource.data.keys().hasAll(['uid', 'name', 'text', 'createdAt', 'expiresAt'])
+          && request.resource.data.uid == request.auth.uid
+          && str(request.resource.data.name, 40)
+          && str(request.resource.data.text, 500)
+          && clean(request.resource.data.text)
+          && clean(request.resource.data.name)
+          && request.resource.data.createdAt == request.time
+          && expires(request.resource.data.expiresAt);
+        allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isHost(code));
+        allow update: if false;
+      }
+    }
+
+    // the shared chat of earlier versions is closed: players can only find and delete what they posted
     match /messages/{id} {
-      allow get: if signedIn();
-      allow list: if signedIn() && request.query.limit <= 200;
-      allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'createdAt'])
-        && request.resource.data.keys().hasAll(['uid', 'name', 'text', 'createdAt'])
-        && request.resource.data.uid == request.auth.uid
-        && str(request.resource.data.name, 40)
-        && str(request.resource.data.text, 500)
-        && clean(request.resource.data.text)
-        && clean(request.resource.data.name)
-        && request.resource.data.createdAt == request.time;
+      allow list: if signedIn() && resource.data.uid == request.auth.uid && request.query.limit <= 200;
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
-      allow update: if false;
+      allow create, update, get: if false;
     }
 
     // reports of abusive messages: players can file them, only the developer (Firebase console) can read them
