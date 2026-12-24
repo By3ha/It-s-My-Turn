@@ -13,12 +13,12 @@ A team trivia game show: 85,020 questions, 20 topics, 2 to 6 teams.</p>
 
 **It’s My Turn** is a fast, fun team trivia game for friends, families, classrooms and workplaces. It runs in any web browser and can be installed on a phone or computer like an app.
 
-- **2 to 6 teams.** Each team picks its own name, colour and topics.
+- **1 to 6 teams.** Each team picks its own name, colour and topics. No topics are picked when a game is set up, so every team chooses its own.
 - **40 seconds a question.** A friendly host reacts to every answer.
 - **First team to play 15 questions ends the game.** The highest score wins.
 - **Fresh questions.** Questions already seen on a device are held back until a team’s topics have all been played.
 - **Sign in or jump in.** Play as a guest straight away, or sign in with email or Google (and Apple in the iPhone/iPad app). Accounts can be deleted from the name menu.
-- **Play on different devices.** On the setup page, one phone or tablet taps **Host online game** and gets a 6-character code; the other teams tap **Join a game**, enter the code and pick their team. The host’s device runs the game: every device sees the same question, timer and scores, and only the team whose turn it is can answer (on its own device). Teams without a device of their own play on the host’s screen.
+- **Play on different devices.** One phone or tablet taps **Host online game** and gets a 6-character code; it can play with 1 team or more. On the other devices, players tap **Join a game**, enter the code and make their own team — name, colour and their own topics — or join a team already in the game. Up to 6 teams play together. The host’s device runs the game: every device sees the same question, timer and scores, and only the team whose turn it is can answer (on its own device). Teams without a device of their own play on the host’s screen.
 - **Game chat (16+).** Each online game has its own chat for the devices in it. When the host ends or quits the game, its chat is deleted. If the host’s app closes before the game is ended, nobody can open that game or its chat after 12 hours, and the host’s device deletes it the next time the app opens. Players confirm they are 16 or older and agree to the rules: no sexual talk, no abuse, nothing offensive. Messages with sexual, abusive or offensive words (English and Arabic) are not sent, and any message can be reported or its sender hidden. Reports appear in the `reports` collection in the Firebase console.
 - **Works offline.** Once opened online, guests can keep playing without a connection.
 
