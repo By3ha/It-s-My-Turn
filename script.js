@@ -657,6 +657,7 @@ HereAuth.onChange((user, err) => {
     : "Delete your account and the teams saved with it? This can’t be undone.";
   if (user.uid === lastUid) return; // same person, e.g. their name was just saved
   lastUid = user.uid;
+  if (!user.guest || HereAuth.firebaseUser) cleanupHosted(user.uid);
   loadSetup();
   S.teams = setup.teams.slice(0, setup.count).map(t => ({ name:t.name, color:t.color, score:0, streak:0, played:0, results:[] }));
   renderTeams(); openSetup();
@@ -666,8 +667,9 @@ HereAuth.onChange((user, err) => {
    rooms/{code}            the game: host uid, status (lobby / playing / ended) and the shared state of the game
    rooms/{code}/players    one document per device: name, team (−1 = watching) and its last tap (act)
    rooms/{code}/chat       the game's chat (chat.js)
-   Every document carries expiresAt, so a game nobody ends is removed automatically after 12 hours. */
-const ROOM_MS = 12 * 3600 * 1000, CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+   Every document carries expiresAt: after 12 hours nobody can open a game nobody ended, and the host's device
+   deletes it the next time the app opens (cleanupHosted). */
+const HOSTING_KEY = "hereiam.hosting.", ROOM_MS = 12 * 3600 * 1000, CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const L = {
   overlay:$("lobby"), join:$("lobby-join"), room:$("lobby-room"), close:$("lobby-close"), joinForm:$("join-form"), joinCode:$("join-code"),
   joinMsg:$("join-msg"), joinBtn:$("join-submit"), code:$("room-code"), help:$("lobby-help"), pick:$("team-pick"), players:$("players"),
@@ -744,13 +746,33 @@ function backToLobby() {
   publishLobby();
   purgeChat(ON.code);
 }
-async function purgeChat(code) {
-  const { fs, db } = ON; if (!fs || !code) return;
+async function purgeChat(code, fs = ON.fs, db = ON.db) {
+  if (!fs || !code) return;
   for (let k = 0; k < 20; k++) {
     const snap = await fs.getDocs(fs.query(fs.collection(db, "rooms", code, "chat"), fs.limit(200))).catch(() => null);
     if (!snap || !snap.size) return;
     await Promise.all(snap.docs.map(d => fs.deleteDoc(d.ref).catch(() => {})));
   }
+}
+
+// the host deletes a game with everything in it: devices are told first, then the chat, the players and the game go
+async function deleteRoom(fs, db, code) {
+  await fs.updateDoc(fs.doc(db, "rooms", code), { status:"closed", teams:[] }).catch(() => {});
+  await purgeChat(code, fs, db);
+  const snap = await fs.getDocs(fs.collection(db, "rooms", code, "players")).catch(() => null);
+  if (snap) await Promise.all(snap.docs.map(d => fs.deleteDoc(d.ref).catch(() => {})));
+  await fs.deleteDoc(fs.doc(db, "rooms", code)).catch(() => {});
+}
+// a game this device hosted but never ended (the app was closed or crashed) is deleted the next time it opens
+async function cleanupHosted(uid) {
+  let code = null; try { code = localStorage.getItem(HOSTING_KEY + uid); } catch (_) {}
+  if (!code || ON.role) return;
+  try {
+    const { fs, db } = await HereAuth.firestore();
+    if (ON.role || !HereAuth.firebaseUser || HereAuth.firebaseUser.uid !== uid) return;
+    await deleteRoom(fs, db, code);
+    localStorage.removeItem(HOSTING_KEY + uid);
+  } catch (_) {}
 }
 
 async function hostGame() {
@@ -769,6 +791,7 @@ async function hostGame() {
       } catch (e) { if (e.code !== "permission-denied" || tries >= 4) throw e; } // that code is taken: try another
     }
     await ON.fs.setDoc(playerRef(), { name:HereChat.name(HereAuth.user), team:0, joinedAt:ON.fs.serverTimestamp(), expiresAt:expiry() });
+    try { localStorage.setItem(HOSTING_KEY + u.uid, ON.code); } catch (_) {}
     listenPlayers();
     HereChat.setRoom(ON.code, true);
     openLobby();
@@ -954,11 +977,8 @@ async function leaveGame(quiet, notice) {
   if (notice) toast(notice);
   if (role === "guest") fs.deleteDoc(fs.doc(db, "rooms", code, "players", uid)).catch(() => {});
   else {
-    await fs.updateDoc(fs.doc(db, "rooms", code), { status:"closed", teams:[] }).catch(() => {}); // tells every device first
-    await purgeChat(code);
-    const snap = await fs.getDocs(fs.collection(db, "rooms", code, "players")).catch(() => null);
-    if (snap) await Promise.all(snap.docs.map(d => fs.deleteDoc(d.ref).catch(() => {})));
-    await fs.deleteDoc(fs.doc(db, "rooms", code)).catch(() => {});
+    try { localStorage.removeItem(HOSTING_KEY + uid); } catch (_) {}
+    await deleteRoom(fs, db, code);
   }
   if (!quiet && S.phase !== "setup") { S.phase = "ended"; openSetup(); }
   else if (!quiet && role === "guest") openSetup();

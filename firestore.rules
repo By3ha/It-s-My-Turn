@@ -13,13 +13,15 @@ service cloud.firestore {
     function isRoom(code) { return code.matches('^[A-Z0-9]{6}$'); }
     function roomPath(code) { return /databases/$(database)/documents/rooms/$(code); }
     function isHost(code) { return signedIn() && get(roomPath(code)).data.host == request.auth.uid; }
+    // a game is live for 12 hours; after that nobody can open it or its chat, and the host's device deletes it
+    function live(code) { return get(roomPath(code)).data.expiresAt > request.time; }
     function inRoom(code) { return signedIn() && exists(/databases/$(database)/documents/rooms/$(code)/players/$(request.auth.uid)); }
-    // every online-game document expires (Firestore TTL on expiresAt), at most a day ahead
+    // every online-game document carries expiresAt, at most a day ahead (a Firestore TTL policy can delete them on the Blaze plan)
     function expires(v) { return v is timestamp && v > request.time && v < request.time + duration.value(25, 'h'); }
 
     // online games: the host's device runs the game and shares each step here; other devices join with the code
     match /rooms/{code} {
-      allow get: if signedIn();
+      allow get: if signedIn() && (resource == null || resource.data.expiresAt > request.time || resource.data.host == request.auth.uid);
       allow list: if false;
       allow create: if signedIn() && isRoom(code)
         && request.resource.data.host == request.auth.uid
@@ -33,7 +35,7 @@ service cloud.firestore {
 
       // one document per device in the game: its player name, the team it plays for (-1 = watching) and its last tap
       match /players/{uid} {
-        allow read: if inRoom(code) || isHost(code);
+        allow read: if (inRoom(code) && live(code)) || isHost(code);
         allow create: if signedIn() && uid == request.auth.uid && exists(roomPath(code))
           && request.resource.data.keys().hasOnly(['name', 'team', 'joinedAt', 'expiresAt'])
           && str(request.resource.data.name, 40) && clean(request.resource.data.name)
@@ -52,9 +54,9 @@ service cloud.firestore {
       // the game's chat (16+, no sexual talk, no abuse, nothing offensive): only devices in the game read and post;
       // the host deletes it when the game ends, and abandoned messages expire
       match /chat/{id} {
-        allow get: if inRoom(code);
-        allow list: if inRoom(code) && request.query.limit <= 200;
-        allow create: if inRoom(code)
+        allow get: if (inRoom(code) && live(code)) || isHost(code);
+        allow list: if ((inRoom(code) && live(code)) || isHost(code)) && request.query.limit <= 200;
+        allow create: if inRoom(code) && live(code)
           && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'createdAt', 'expiresAt'])
           && request.resource.data.keys().hasAll(['uid', 'name', 'text', 'createdAt', 'expiresAt'])
           && request.resource.data.uid == request.auth.uid

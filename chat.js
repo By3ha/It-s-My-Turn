@@ -1,7 +1,7 @@
 /* It’s My Turn — game chat
    Each online game has its own chat for the players in it (Cloud Firestore: rooms/{code}/chat). The chat button
-   only shows while you are in an online game; when the host ends the game, its chat is deleted, and an abandoned
-   game’s messages expire after 12 hours. The Firestore SDK is loaded only when it is first needed.
+   only shows while you are in an online game; when the host ends the game, its chat is deleted; an abandoned
+   game’s chat is hidden after 12 hours (firestore.rules) and deleted when the host’s app next opens. The Firestore SDK is loaded only when it is first needed.
    Chat rules: 16+ only, no sexual talk, no abuse, nothing offensive.
    Players confirm they are 16 or older and agree to the rules before posting; messages with sexual, abusive or
    offensive words are not sent (and are hidden if one ever gets through); any message can be reported (saved for

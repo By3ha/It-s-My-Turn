@@ -112,7 +112,7 @@ Then fill in the app’s page:
 App Review expects reports to be acted on (guideline 1.2). Every few days open the Firebase console → **Firestore Database → Data**:
 
 - **reports** lists reported messages (message text, the sender’s `uid`, who reported it).
-- Chats belong to online games: **rooms → (game code) → chat**. They are deleted when the host ends or quits the game, and anything left behind expires after 12 hours. To remove a message sooner, find it there and delete the document.
+- Chats belong to online games: **rooms → (game code) → chat**. They are deleted when the host ends or quits the game. If the host’s app closes before the game is ended, nobody can open that game or its chat after 12 hours, and the host’s device deletes it the next time the app opens. (On the paid Blaze plan you can also add a Firestore TTL policy on the `expiresAt` field of the `rooms`, `players` and `chat` collection groups, so Firebase deletes leftovers by itself.) To remove a message sooner, find it there and delete the document.
 - To ban a player, go to **Authentication → Users**, search for their `uid` and **Disable** the account — they can no longer sign in or post.
 
 ## Updating the app later
