@@ -33,18 +33,24 @@ service cloud.firestore {
         && request.resource.data.teams is list && request.resource.data.teams.size() <= 6;
       allow delete: if signedIn() && resource.data.host == request.auth.uid;
 
-      // one document per device in the game: its player name, the team it plays for (-1 = watching) and its last tap
+      // one document per device in the game: its player name, the team it plays for ("" = watching),
+      // the team it made for itself (own: name, colour, topics) and its last tap
       match /players/{uid} {
         allow read: if (inRoom(code) && live(code)) || isHost(code);
         allow create: if signedIn() && uid == request.auth.uid && exists(roomPath(code))
           && request.resource.data.keys().hasOnly(['name', 'team', 'joinedAt', 'expiresAt'])
           && str(request.resource.data.name, 40) && clean(request.resource.data.name)
-          && request.resource.data.team is int && request.resource.data.team >= -1 && request.resource.data.team <= 5
+          && request.resource.data.team is string && request.resource.data.team.size() <= 128
           && request.resource.data.joinedAt == request.time
           && expires(request.resource.data.expiresAt);
         allow update: if signedIn() && uid == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['team', 'act'])
-          && request.resource.data.team is int && request.resource.data.team >= -1 && request.resource.data.team <= 5
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['team', 'act', 'own'])
+          && request.resource.data.team is string && request.resource.data.team.size() <= 128
+          && (!('own' in request.resource.data) || (request.resource.data.own is map
+              && request.resource.data.own.keys().hasOnly(['name', 'color', 'cats'])
+              && str(request.resource.data.own.name, 20) && clean(request.resource.data.own.name)
+              && request.resource.data.own.color is string && request.resource.data.own.color.matches('^#[0-9a-f]{6}$')
+              && request.resource.data.own.cats is list && request.resource.data.own.cats.size() >= 1 && request.resource.data.own.cats.size() <= 40))
           && (!('act' in request.resource.data) || (request.resource.data.act is map
               && request.resource.data.act.keys().hasOnly(['type', 'i', 'q', 'n'])
               && request.resource.data.act.type in ['answer', 'next']));

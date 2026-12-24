@@ -6,7 +6,7 @@ The web game is wrapped as a native iOS app with [Capacitor](https://capacitorjs
 |---|---|
 | Bundle ID | `com.by3ha.itsmyturn` |
 | Minimum iOS | 16.0, iPhone and iPad |
-| Version | 1.2 (build 5) |
+| Version | 1.2 (build 6) |
 | Already done in this repo | Xcode project (`ios/`), app icon, launch screen, Sign in with Apple entitlement, “no encryption” export answer, Google URL type, account deletion in the app, online games across devices, game chat (16+ check, rules filter, report/hide/delete, deleted when the game ends), privacy policy (`privacy.html`), practice-only disclaimer |
 
 ## What you need
@@ -98,7 +98,7 @@ Then fill in the app’s page:
   - No other data types (no ads, analytics, location or purchases).
 - **Age rating:** answer *None* to the content questions, and **Yes** to *User-Generated Content* and *Messaging and Chat*. The chat rules say players must be 16 or older, so if App Store Connect calculates a lower rating, raise it to **16+** (App Store Connect lets you choose a higher age rating than the calculated one).
 - **Screenshots:** iPhone **6.9″** (1320 × 2868) and iPad **13″** (2064 × 2752). Run the largest *Pro Max* iPhone simulator and the *iPad Pro 13-inch* simulator and press **⌘S** to save screenshots. (To skip iPad, change *Supported Destinations* in Xcode to iPhone only before uploading.)
-- **App Review notes:** “No account is needed: tap *Play as a guest*. Sign-in (email, Google or Apple) is optional. Accounts can be deleted from the name menu at the top right → Delete account. Online games: on the setup page tap *Host online game* on one device and *Join a game* with the code on another. Each online game has its own chat (bubble at the top), deleted when the host ends or quits the game: before chatting, players confirm they are 16 or older and agree to the rules (no sexual talk, no abuse, nothing offensive); messages with sexual, abusive or offensive words are not sent, and the server rejects the worst words too; every message has ⋯ → Report (saved for the developer to review) and Hide (blocks that player on the device); players can delete their own messages, and deleting an account deletes its messages. UAE law, RTA and DHA questions are practice material, with a disclaimer on the setup screen.”
+- **App Review notes:** “No account is needed: tap *Play as a guest*. Sign-in (email, Google or Apple) is optional. Accounts can be deleted from the name menu at the top right → Delete account. Online games: on the setup page pick a topic, tap *Host online game* on one device, then *Join a game* with the code on another, which makes its own team with its own topics (up to 6 teams). Each online game has its own chat (bubble at the top), deleted when the host ends or quits the game: before chatting, players confirm they are 16 or older and agree to the rules (no sexual talk, no abuse, nothing offensive); messages with sexual, abusive or offensive words are not sent, and the server rejects the worst words too; every message has ⋯ → Report (saved for the developer to review) and Hide (blocks that player on the device); players can delete their own messages, and deleting an account deletes its messages. UAE law, RTA and DHA questions are practice material, with a disclaimer on the setup screen.”
 
 ## 8. Upload and submit
 

@@ -480,6 +480,11 @@ body.lobby-open #lobby{padding-top:calc(var(--bar,61px) + env(safe-area-inset-to
 .toast{position:fixed;z-index:80;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:min(520px,calc(100% - 32px));
   background:rgba(24,24,27,.96);border:1px solid var(--line-2);color:var(--ink);font-weight:600;font-size:.92rem;padding:12px 16px;border-radius:14px;box-shadow:var(--shadow);text-align:center}
 
+/* a joined device making its own team: just that team, no team count or online card */
+#join-other-btn{display:none}
+body.join-mode #join-other-btn{display:inline-flex;height:48px}
+body.join-mode .count-row,body.join-mode #online-card,body.join-mode .setup-hero .stats{display:none}
+.step:disabled{opacity:.35;cursor:not-allowed}
 /* chat (side panel on wide screens, full screen on phones) */
 .chat-btn{position:relative}
 .chat-dot{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--panel),0 0 10px rgba(246,196,83,.8)}

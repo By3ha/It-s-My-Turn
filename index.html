@@ -140,8 +140,8 @@
   <form class="setup-page" id="setup-form" novalidate>
     <div class="setup-hero">
       <span class="logo big" aria-hidden="true"><img src="icons/logo.png" alt=""></span>
-      <h2>It’s My Turn</h2>
-      <p class="sub">40 seconds a question. Each team picks its own name, colour and topics, and the first team to play 15 questions ends the game.</p>
+      <h2 id="setup-title">It’s My Turn</h2>
+      <p class="sub" id="setup-sub">40 seconds a question. Play with 1 to 6 teams, on one device or each on its own. Every team picks its own name, colour and topics, and the first team to play 15 questions ends the game.</p>
       <div class="stats"><span><b id="bank-total">85,020</b> questions</span><span><b id="topic-total">20</b> topics</span><span><b>40s</b> per question</span></div>
       <p class="fine disclaimer">Questions are for practice and fun. The UAE law, HR, road, RTA and DHA topics are not official exam material and may be out of date — always check the official sources.</p>
     </div>
@@ -167,6 +167,7 @@
 
     <div class="start-bar">
       <div class="summary" id="summary" aria-live="polite"></div>
+      <button class="ghost-btn" type="button" id="join-other-btn">Join an existing team instead</button>
       <button class="primary-btn big" type="submit" id="start-btn">Start game</button>
     </div>
   </form>
@@ -231,7 +232,7 @@
 
     <button type="button" class="ghost-btn wide" id="guest-btn">Play as a guest</button>
     <p class="fine" id="auth-note">Guests play right away. Their teams and settings stay on this device only.</p>
-    <p class="fine"><a href="privacy.html">Privacy policy</a> · <span id="app-version">version 12</span></p>
+    <p class="fine"><a href="privacy.html">Privacy policy</a> · <span id="app-version">version 13</span></p>
     <p class="credit">Powered by <b>By3ha</b></p>
   </div>
 </div>
@@ -262,6 +263,7 @@
       <div class="auth-msg" id="lobby-msg" role="alert"></div>
       <div class="lobby-actions">
         <button class="primary-btn big" id="lobby-start" type="button">Start game</button>
+        <button class="primary-btn" id="lobby-own" type="button" hidden>Make my own team</button>
         <button class="ghost-btn" id="lobby-edit" type="button">Change teams &amp; topics</button>
         <button class="ghost-btn quiet" id="lobby-leave" type="button">End online game</button>
       </div>

@@ -1,6 +1,6 @@
 (() => {
 const TIME = 40, FINISH_AT = 15, POINTS = 100;
-const MIN_TEAMS = 2, MAX_TEAMS = 6;
+const MIN_TEAMS = 1, MAX_TEAMS = 6;
 // team colours on offer (the first three are the defaults); teams can also pick any custom colour
 const PALETTE = [
   { name:"Green",  hex:"#228b22" }, { name:"Orange", hex:"#ff7a1a" }, { name:"Red",    hex:"#a4161a" },
@@ -160,6 +160,7 @@ const S = { teams:[], cur:0, phase:"setup", q:null, found:new Set(), next:null, 
 // and answer for their own team. role: null (one device), "host" or "guest"
 const ON = { role:null, code:null, uid:null, fs:null, db:null, players:{}, lastAct:{}, actN:0, seq:0, qseq:0,
   unsubRoom:null, unsubPlayers:null, state:null, autoNext:0, lobbyTimer:0, lobbyOpen:false, playersSeen:false };
+let JOIN = null; // set while a joined device is making its own team: { saved: this device's own setup }
 let timerId = 0, endAt = 0, lastSec = -1, bannerId = 0, pausedLeft = 0;
 
 // Pause the clock if the screen locks or the player switches apps/tabs, so nobody loses a question to a phone call
@@ -408,7 +409,7 @@ function showResults() {
 
 /* ---------- setup: number of teams, then each team's name, colour and topics ---------- */
 const allIds = CATS.map(c => c.id);
-const defaultTeam = i => ({ name:"Team " + PALETTE[i].name, color:PALETTE[i].hex, cats:allIds.slice() });
+const defaultTeam = i => ({ name:"Team " + PALETTE[i].name, color:PALETTE[i].hex, cats:[] });
 // setup keeps all six slots, so lowering the team count and raising it again doesn't lose anything
 let setup = { count:3, teams:[] };
 function loadSetup() {
@@ -418,25 +419,32 @@ function loadSetup() {
     count:Math.min(MAX_TEAMS, Math.max(MIN_TEAMS, p.count || 3)),
     teams:Array.from({ length:MAX_TEAMS }, (_, i) => {
       const d = defaultTeam(i), s = saved[i] || {};
-      return { name:s.name || d.name, color:/^#[0-9a-f]{6}$/i.test(s.color || "") ? s.color.toLowerCase() : d.color, cats:new Set(Array.isArray(s.cats) ? s.cats.filter(id => allIds.includes(id)) : d.cats) };
+      // names and colours are remembered; topics start empty, so every team picks its own
+      return { name:s.name || d.name, color:/^#[0-9a-f]{6}$/i.test(s.color || "") ? s.color.toLowerCase() : d.color, cats:new Set() };
     })
   };
 }
 function saveSetup() {
-  save(PREFS_KEY, { count:setup.count, teams:setup.teams.map(t => ({ name:t.name, color:t.color, cats:allIds.filter(id => t.cats.has(id)) })) });
+  if (JOIN) return; // a joined device's own team is saved in the online game, not here
+  save(PREFS_KEY, { count:setup.count, teams:setup.teams.map(t => ({ name:t.name, color:t.color })) });
 }
 
-function renderSetup() {
+// when hosting, teams on other devices take places too (6 teams at most)
+const localMax = () => Math.max(MIN_TEAMS, MAX_TEAMS - (ON.role === "host" ? remoteTeams().length : 0));
+function renderCount() {
   $("team-count").innerHTML = Array.from({ length:MAX_TEAMS - MIN_TEAMS + 1 }, (_, k) => {
-    const n = MIN_TEAMS + k;
-    return `<button type="button" class="step" role="radio" data-count="${n}" aria-checked="${n === setup.count}">${n}</button>`;
+    const n = MIN_TEAMS + k, off = n > localMax() && n !== setup.count;
+    return `<button type="button" class="step" role="radio" data-count="${n}" aria-checked="${n === setup.count}"${off ? ` disabled title="The other devices’ teams fill the rest"` : ""}>${n}</button>`;
   }).join("");
+}
+function renderSetup() {
+  renderCount();
   els.teamSetup.innerHTML = setup.teams.slice(0, setup.count).map((t, i) => `
     <section class="tcard" id="tcard-${i}" style="${colorVars(t.color)}">
       <div class="tcard-head">
         <span class="avatar" id="setup-avatar-${i}" aria-hidden="true">${esc(initial(t.name))}</span>
         <div class="field">
-          <label for="team-name-${i}">Team ${i + 1}</label>
+          <label for="team-name-${i}">${JOIN ? "Your team" : "Team " + (i + 1)}</label>
           <input type="text" id="team-name-${i}" data-team="${i}" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Team ${i + 1}" value="${esc(t.name)}">
         </div>
       </div>
@@ -457,8 +465,9 @@ function renderSetup() {
 function swatchesHtml(i) {
   const t = setup.teams[i];
   const takenBy = hex => setup.teams.slice(0, setup.count).findIndex((o, j) => j !== i && o.color === hex);
-  const custom = !colorName(t.color);
+  const custom = !colorName(t.color), room = JOIN ? takenColors() : new Set();
   return PALETTE.map(p => {
+    if (room.has(p.hex)) return `<button type="button" class="sw taken" disabled title="${p.name} (another team in this game)" aria-label="${p.name}, used by another team" style="--sw:${p.hex}"></button>`;
     const other = takenBy(p.hex);
     const title = other >= 0 ? `${p.name} (used by ${setup.teams[other].name} — tap to swap)` : p.name;
     return `<button type="button" class="sw${other >= 0 ? " taken" : ""}" data-team="${i}" data-color="${p.hex}" aria-pressed="${t.color === p.hex}" title="${esc(title)}" aria-label="${esc(title)}" style="--sw:${p.hex}"></button>`;
@@ -476,7 +485,7 @@ function refreshColors() {
 // picking a colour another team already has swaps the two teams' colours; default names follow their colour
 function setColor(i, hex) {
   const t = setup.teams[i], old = t.color;
-  if (old === hex) return;
+  if (old === hex || (JOIN && takenColors().has(hex))) return;
   const other = setup.teams.slice(0, setup.count).findIndex((o, j) => j !== i && o.color === hex);
   if (other >= 0) { setup.teams[other].color = old; renameIfDefault(other, hex, old); }
   t.color = hex; renameIfDefault(i, old, hex);
@@ -500,13 +509,17 @@ function updateSummary() {
   const live = setup.teams.slice(0, setup.count);
   const missing = live.map((t, i) => i).filter(i => !live[i].cats.size);
   els.summary.classList.toggle("warn", missing.length > 0);
-  els.summary.textContent = missing.length ? `${missing.map(teamName).join(", ")} ${missing.length === 1 ? "needs" : "need"} at least one topic.` : `${setup.count} teams ready. Names, colours and topics can all differ.`;
+  const total = setup.count + (ON.role === "host" ? Math.min(remoteTeams().length, MAX_TEAMS - setup.count) : 0), online = total - setup.count;
+  els.summary.textContent = JOIN
+    ? (missing.length ? "Pick at least one topic for your team." : "Your team is ready. The host starts the game for everyone.")
+    : missing.length ? `${missing.map(teamName).join(", ")} ${missing.length === 1 ? "needs" : "need"} at least one topic.`
+    : `${total} ${total === 1 ? "team" : "teams"} ready${online ? ` (${online} on other ${online === 1 ? "device" : "devices"})` : ""}. Each team picks its own topics.`;
   els.start.disabled = missing.length > 0;
   if (ON.role === "host") { clearTimeout(ON.lobbyTimer); ON.lobbyTimer = setTimeout(publishLobby, 700); }
 }
 
 $("team-count").addEventListener("click", e => {
-  const b = e.target.closest(".step"); if (!b) return;
+  const b = e.target.closest(".step"); if (!b || b.disabled) return;
   setup.count = +b.dataset.count; sfx.toggle(true); renderSetup();
 });
 // a picked topic blinks gold three times
@@ -537,11 +550,12 @@ els.teamSetup.addEventListener("input", e => {
 els.teamSetup.addEventListener("change", e => { if (e.target.type === "color") { e.target.blur(); refreshColors(); } });
 
 function newGame() {
+  if (JOIN) { saveOwnTeam(); return; }
   const live = setup.teams.slice(0, setup.count);
   if (live.some(t => !t.cats.size)) return;
   live.forEach((t, i) => { t.name = teamName(i); });
   saveSetup();
-  S.teams = live.map(t => { const cats = allIds.filter(id => t.cats.has(id)); return { name:t.name, color:t.color, cats, queue:buildQueue(cats), score:0, streak:0, played:0, results:[] }; });
+  S.teams = onlineTeams().map(t => ({ id:t.id, name:t.name, color:t.color, cats:t.cats, queue:buildQueue(t.cats), score:0, streak:0, played:0, results:[] }));
   S.used = new Set(); S.cur = 0; S.next = null;
   els.setup.hidden = true; els.end.hidden = true; document.body.classList.remove("in-setup");
   showTurn("First up");
@@ -674,14 +688,35 @@ const L = {
   overlay:$("lobby"), join:$("lobby-join"), room:$("lobby-room"), close:$("lobby-close"), joinForm:$("join-form"), joinCode:$("join-code"),
   joinMsg:$("join-msg"), joinBtn:$("join-submit"), code:$("room-code"), help:$("lobby-help"), pick:$("team-pick"), players:$("players"),
   status:$("lobby-status"), start:$("lobby-start"), edit:$("lobby-edit"), leave:$("lobby-leave"), msg:$("lobby-msg"),
-  card:$("online-card"), sub:$("online-sub"), hostBtn:$("host-btn"), joinOpen:$("join-btn"), show:$("show-code-btn"), end:$("end-online-btn"),
+  own:$("lobby-own"), card:$("online-card"), sub:$("online-sub"), hostBtn:$("host-btn"), joinOpen:$("join-btn"), show:$("show-code-btn"), end:$("end-online-btn"),
   toast:$("toast")
 };
 const roomRef = () => ON.fs.doc(ON.db, "rooms", ON.code);
 const playerRef = uid => ON.fs.doc(ON.db, "rooms", ON.code, "players", uid || ON.uid);
 const expiry = () => ON.fs.Timestamp.fromMillis(Date.now() + ROOM_MS);
-const myTeam = () => { const p = ON.players[ON.uid]; return p && Number.isInteger(p.team) ? p.team : -1; };
-const guestsOn = ti => Object.keys(ON.players).some(uid => uid !== ON.uid && ON.players[uid].team === ti);
+// each device plays for a team id ("" = watching): "h0"…"h5" are the host's teams, a uid is the team that device made
+const myId = () => { const p = ON.players[ON.uid]; return p && typeof p.team === "string" ? p.team : ""; };
+const myTeam = () => { const id = myId(); return id ? S.teams.findIndex(t => t.id === id) : -1; };
+const guestsOn = ti => { const id = S.teams[ti] && S.teams[ti].id; return Object.keys(ON.players).some(uid => uid !== ON.uid && ON.players[uid].team === id); };
+const joinedAt = p => (p.joinedAt && p.joinedAt.seconds) || 0;
+// host: the teams other devices made for themselves (in the order they joined)
+function remoteTeams() {
+  return Object.entries(ON.players)
+    .filter(([uid, p]) => uid !== ON.uid && p.own && p.team === uid)
+    .sort((a, b) => joinedAt(a[1]) - joinedAt(b[1]))
+    .map(([uid, p]) => {
+      const name = String(p.own.name || "").trim().slice(0, 20), color = /^#[0-9a-f]{6}$/.test(p.own.color || "") ? p.own.color : PALETTE[0].hex;
+      return { id:uid, name:!name || HereChat.breaksRules(name) ? "Team " + (colorName(color) || "Guest") : name, color, cats:(p.own.cats || []).filter(id => allIds.includes(id)) };
+    })
+    .filter(t => t.cats.length);
+}
+// every team in the game: this device's teams, then (when hosting) the other devices' teams, 6 at most, no two the same colour
+function onlineTeams() {
+  const local = setup.teams.slice(0, setup.count).map((t, i) => ({ id:"h" + i, name:teamName(i), color:t.color, cats:allIds.filter(id => t.cats.has(id)) }));
+  const all = local.concat(ON.role === "host" ? remoteTeams() : []).slice(0, MAX_TEAMS), used = new Set();
+  all.forEach(t => { if (used.has(t.color)) { const free = PALETTE.find(c => !used.has(c.hex)); if (free) t.color = free.hex; } used.add(t.color); });
+  return all;
+}
 // who may answer on this device: anyone on one device; the current team's devices online
 // (the host also answers for teams that have no device of their own)
 function canAnswer() {
@@ -718,8 +753,8 @@ function toast(text) {
   L.toast.textContent = text; L.toast.hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => { L.toast.hidden = true; }, 4200);
 }
-const shareTeams = () => S.teams.map(t => ({ name:t.name, color:t.color, score:t.score, streak:t.streak, played:t.played, results:t.results.map(r => r || ""), ncats:(t.cats || []).length }));
-const lobbyTeams = () => setup.teams.slice(0, setup.count).map((t, i) => ({ name:teamName(i), color:t.color, score:0, streak:0, played:0, results:[], ncats:t.cats.size }));
+const shareTeams = () => S.teams.map(t => ({ id:t.id || "", name:t.name, color:t.color, score:t.score, streak:t.streak, played:t.played, results:t.results.map(r => r || ""), ncats:(t.cats || []).length }));
+const lobbyTeams = () => onlineTeams().map(t => ({ id:t.id, name:t.name, color:t.color, score:0, streak:0, played:0, results:[], ncats:t.cats.length }));
 
 // host: share the current step of the game with every device
 function publish(patch) {
@@ -778,7 +813,6 @@ async function cleanupHosted(uid) {
 async function hostGame() {
   const u = HereAuth.firebaseUser;
   if (!u) { toast("Online games need an online account. Sign out, then sign in or play as a guest while connected."); return; }
-  if (setup.teams.slice(0, setup.count).some(t => !t.cats.size)) { toast("Every team needs at least one topic first."); return; }
   L.hostBtn.disabled = true;
   try {
     Object.assign(ON, await HereAuth.firestore());
@@ -790,7 +824,8 @@ async function hostGame() {
         break;
       } catch (e) { if (e.code !== "permission-denied" || tries >= 4) throw e; } // that code is taken: try another
     }
-    await ON.fs.setDoc(playerRef(), { name:HereChat.name(HereAuth.user), team:0, joinedAt:ON.fs.serverTimestamp(), expiresAt:expiry() });
+    if (setup.count > MAX_TEAMS - 1) { setup.count = MAX_TEAMS - 1; renderSetup(); } // keep a place for another device
+    await ON.fs.setDoc(playerRef(), { name:HereChat.name(HereAuth.user), team:"h0", joinedAt:ON.fs.serverTimestamp(), expiresAt:expiry() });
     try { localStorage.setItem(HOSTING_KEY + u.uid, ON.code); } catch (_) {}
     listenPlayers();
     HereChat.setRoom(ON.code, true);
@@ -814,7 +849,7 @@ async function joinGame(raw) {
     if (!snap.exists()) { L.joinMsg.textContent = "There’s no game with that code. Check it on the host’s screen."; return; }
     if (snap.data().host === u.uid) { L.joinMsg.textContent = "That’s the game you’re hosting on this account — join from another account or device."; return; }
     ON.code = code; ON.uid = u.uid; ON.role = "guest"; ON.players = {}; ON.state = null; ON.actN = Date.now();
-    await ON.fs.setDoc(playerRef(), { name:HereChat.name(HereAuth.user), team:-1, joinedAt:ON.fs.serverTimestamp(), expiresAt:expiry() });
+    await ON.fs.setDoc(playerRef(), { name:HereChat.name(HereAuth.user), team:"", joinedAt:ON.fs.serverTimestamp(), expiresAt:expiry() });
     listenPlayers();
     ON.unsubRoom = ON.fs.onSnapshot(roomRef(), s => {
       if (!s.exists()) { leaveGame(false, "The host ended the online game."); return; }
@@ -822,7 +857,10 @@ async function joinGame(raw) {
     }, () => leaveGame(false, "Lost the connection to the online game."));
     HereChat.setRoom(code, false);
     document.body.classList.add("online-guest"); $("restart-btn").textContent = "Leave game"; $("again-btn").textContent = "Leave game";
-    openLobby();
+    // straight on to making their own team, while the game is still being set up and has room for one more
+    const st = snap.data();
+    if ((st.status === "lobby" || st.phase === "lobby") && (st.teams || []).length < MAX_TEAMS) { ON.state = st; openTeamEditor(); }
+    else openLobby();
   } catch (e) {
     ON.role = null; ON.code = null;
     L.joinMsg.textContent = navigator.onLine === false ? "You’re offline. Joining needs a connection." : "Couldn’t join (" + (e.code || "error") + "). Try again.";
@@ -842,13 +880,14 @@ function listenPlayers() {
       if (!first) hostAction(p, a);
     });
     if (ON.role === "guest" && !ON.players[ON.uid]) { leaveGame(false, "You were removed from the online game."); return; }
+    if (ON.role === "host" && S.phase === "setup") { renderCount(); updateSummary(); } // other devices' teams are in the lobby
     renderLobby();
     if (S.phase === "question") watchState();
   }, () => {});
 }
 // host: a tap from another device counts only for the team whose turn it is, and only for the current question
 function hostAction(p, a) {
-  if (p.team !== S.cur) return;
+  if (!S.teams[S.cur] || p.team !== S.teams[S.cur].id) return;
   if (a.type === "answer" && S.phase === "question" && a.q === ON.qseq && Number.isInteger(a.i) && a.i >= 0 && a.i < 4) choose(a.i);
   else if (a.type === "next" && S.phase === "reveal" && a.q === ON.qseq) proceed();
 }
@@ -863,8 +902,16 @@ function applyState(st) {
     if (prev && prev.status !== "lobby" && prev.phase !== "lobby") HereChat.clear(); // that game is over: its chat goes
     stopTimer(); clearTimeout(bannerId);
     S.phase = "setup"; els.turn.hidden = true; els.end.hidden = true;
-    renderTeams(); openLobby(); return;
+    renderTeams();
+    if (JOIN) {
+      // another team took this colour meanwhile: move to a free one
+      const t = setup.teams[0], taken = takenColors();
+      if (taken.has(t.color)) { const free = PALETTE.find(c => !taken.has(c.hex)); if (free) { const old = t.color; t.color = free.hex; renameIfDefault(0, old, free.hex); } }
+      refreshColors(); renderLobby();
+    } else openLobby();
+    return;
   }
+  if (JOIN) { closeTeamEditor(); toast("The host started the game — you’re watching this one."); }
   if (ON.lobbyOpen && prev && (prev.status === "lobby" || prev.phase === "lobby")) closeLobby(); // the host started the game
   els.setup.hidden = true; document.body.classList.remove("in-setup");
   const newQ = st.q && (!prev || !prev.q || prev.q.seq !== st.q.seq);
@@ -916,6 +963,44 @@ function applyState(st) {
   }
 }
 
+// a joined device makes its own team on the setup page: name, colour and its own topics (the device's own setup comes back after)
+const takenColors = () => new Set(((ON.state && ON.state.teams) || []).filter(t => t.id !== ON.uid).map(t => t.color));
+const SETUP_TEXT = { title:$("setup-title").textContent, sub:$("setup-sub").textContent };
+function openTeamEditor() {
+  if (ON.role !== "guest") return;
+  const p = ON.players[ON.uid] || {}, own = p.own, taken = takenColors();
+  const color = own && !taken.has(own.color) ? own.color : (PALETTE.find(c => !taken.has(c.hex)) || PALETTE[0]).hex;
+  if (!JOIN) JOIN = { saved:setup };
+  setup = { count:1, teams:[{ name:own ? own.name : "Team " + colorName(color), color, cats:new Set(own ? (own.cats || []).filter(id => allIds.includes(id)) : []) }] };
+  document.body.classList.add("join-mode", "in-setup");
+  $("setup-title").textContent = "Your team in game " + ON.code;
+  $("setup-sub").textContent = "Pick your team’s name, colour and your own topics. Up to 6 teams play together, each on its own phone or tablet.";
+  els.start.textContent = own && p.team === ON.uid ? "Save my team" : "Join with this team";
+  closeLobby(); renderSetup(); els.setup.hidden = false; els.setup.scrollTop = 0;
+}
+function closeTeamEditor() {
+  if (!JOIN) return;
+  setup = JOIN.saved; JOIN = null;
+  document.body.classList.remove("join-mode");
+  $("setup-title").textContent = SETUP_TEXT.title; $("setup-sub").textContent = SETUP_TEXT.sub;
+  els.start.textContent = "Start game";
+  renderSetup();
+}
+async function saveOwnTeam() {
+  const t = setup.teams[0], name = teamName(0).slice(0, 20);
+  if (!t.cats.size || ON.role !== "guest") return;
+  if (HereChat.breaksRules(name)) { toast("Please pick a friendlier team name."); $("team-name-0").focus(); return; }
+  const own = { name, color:t.color, cats:allIds.filter(id => t.cats.has(id)) };
+  els.start.disabled = true;
+  try {
+    await ON.fs.updateDoc(playerRef(), { own, team:ON.uid });
+    ON.players[ON.uid] = Object.assign({}, ON.players[ON.uid], { own, team:ON.uid });
+    closeTeamEditor(); els.setup.hidden = true; document.body.classList.remove("in-setup");
+    sfx.honk(); openLobby();
+  } catch (e) { toast("Couldn’t save your team (" + (e.code || "error") + "). Try again."); }
+  finally { els.start.disabled = false; }
+}
+
 // lobby: the game code, who has joined, and which team each device plays for
 function openLobby() { ON.lobbyOpen = true; L.overlay.hidden = false; document.body.classList.add("lobby-open"); L.join.hidden = !!ON.role; L.room.hidden = !ON.role; renderLobby(); }
 function closeLobby() { ON.lobbyOpen = false; L.overlay.hidden = true; document.body.classList.remove("lobby-open"); }
@@ -924,21 +1009,26 @@ function renderLobby() {
   if (!ON.role || !ON.lobbyOpen) return;
   const host = ON.role === "host", st = ON.state;
   const teams = host ? lobbyTeams() : (st && st.teams) || [];
-  const mine = myTeam(), playing = !host && st && st.status !== "lobby" && st.phase !== "lobby";
+  const mine = myId(), playing = !host && st && st.status !== "lobby" && st.phase !== "lobby";
+  const ownWaiting = !host && mine === ON.uid && !teams.some(t => t.id === ON.uid); // made a team, but the game is full
   L.code.textContent = ON.code;
-  L.help.textContent = host ? "On the other phones or tablets: open It’s My Turn, tap “Join a game” and enter this code." : "You’re in. Pick the team you’re playing for.";
-  L.pick.innerHTML = teams.map((t, i) => `<button type="button" class="tpick" data-team="${i}" aria-pressed="${mine === i}" style="${colorVars(t.color)}"><span class="avatar sm">${esc(initial(t.name))}</span>${esc(t.name)}</button>`).join("") +
-    `<button type="button" class="tpick watch" data-team="-1" aria-pressed="${mine === -1}">${host ? "Just host" : "Just watch"}</button>`;
-  const list = Object.entries(ON.players).sort((a, b) => ((a[1].joinedAt && a[1].joinedAt.seconds) || 0) - ((b[1].joinedAt && b[1].joinedAt.seconds) || 0));
+  L.help.textContent = host ? "On the other phones or tablets: open It’s My Turn, tap “Join a game”, enter this code and make a team (up to 6 teams)."
+    : mine === ON.uid && !ownWaiting ? "You’re in with your own team. You can also play for another team instead." : "You’re in. Make your own team, or pick a team to play for.";
+  L.pick.innerHTML = teams.map(t => `<button type="button" class="tpick" data-team="${esc(t.id || "")}" aria-pressed="${!!mine && mine === t.id}" style="${colorVars(t.color)}"><span class="avatar sm">${esc(initial(t.name))}</span>${esc(t.name)}${t.id === ON.uid ? " (yours)" : ""}</button>`).join("") +
+    `<button type="button" class="tpick watch" data-team="" aria-pressed="${!mine}">${host ? "Just host" : "Just watch"}</button>`;
+  const list = Object.entries(ON.players).sort((a, b) => joinedAt(a[1]) - joinedAt(b[1]));
   const hostUid = host ? ON.uid : null;
   L.players.innerHTML = list.map(([uid, p]) => {
-    const t = teams[p.team];
+    const t = teams.find(x => x.id && x.id === p.team);
     return `<li><span class="pdot" style="${t ? colorVars(t.color) : ""}"></span><b>${esc(p.name)}${uid === ON.uid ? " (you)" : ""}</b><span>${t ? esc(t.name) : "Watching"}${uid === hostUid ? " · host" : ""}</span></li>`;
   }).join("");
   const others = list.length - 1;
   L.status.textContent = host
-    ? (others ? `${others} ${others === 1 ? "device has" : "devices have"} joined.` : "Waiting for the other devices to join…") + " Teams without a device are played on this screen."
-    : playing ? "The game is on." : "Waiting for the host to start the game…";
+    ? `${teams.length} of ${MAX_TEAMS} teams. ` + (others ? `${others} ${others === 1 ? "device has" : "devices have"} joined.` : "Waiting for the other devices to join…") + " Teams without a device are played on this screen."
+    : ownWaiting ? `This game already has ${MAX_TEAMS} teams — pick one of them to play for.`
+    : playing ? "The game is on." : `${teams.length} of ${MAX_TEAMS} teams. Waiting for the host to start the game…`;
+  L.own.hidden = host || playing || (teams.length >= MAX_TEAMS && mine !== ON.uid);
+  L.own.textContent = teams.some(t => t.id === ON.uid) ? "Edit my team" : "Make my own team";
   L.start.hidden = !host && !playing;
   L.start.textContent = host ? "Start game" : "Go to the game";
   L.edit.hidden = !host;
@@ -949,17 +1039,17 @@ function renderOnlineCard() {
   const hosting = ON.role === "host";
   L.hostBtn.hidden = L.joinOpen.hidden = hosting;
   L.show.hidden = L.end.hidden = !hosting;
-  const n = Object.keys(ON.players).length - 1;
+  const n = Object.keys(ON.players).length - 1, r = hosting ? remoteTeams().length : 0;
   L.sub.textContent = hosting
-    ? `Online game ${ON.code} · ${n > 0 ? n + (n === 1 ? " device" : " devices") + " joined" : "no other devices yet"}. “Start game” starts it on every device.`
+    ? `Online game ${ON.code} · ${n > 0 ? n + (n === 1 ? " device" : " devices") + " joined" : "no other devices yet"}${r ? `, ${r} ${r === 1 ? "team" : "teams"} of their own` : ""}. “Start game” starts it on every device.`
     : "Host the game here, and the other teams join from their own phones or tablets.";
 }
-async function setMyTeam(i) {
+async function setMyTeam(id) {
   if (!ON.role) return;
   sfx.toggle(true);
-  if (ON.players[ON.uid]) ON.players[ON.uid].team = i;
+  if (ON.players[ON.uid]) ON.players[ON.uid].team = id;
   renderLobby();
-  try { await ON.fs.updateDoc(playerRef(), { team:i }); } catch (e) { toast("Couldn’t change team (" + (e.code || "error") + ")."); }
+  try { await ON.fs.updateDoc(playerRef(), { team:id }); } catch (e) { toast("Couldn’t change team (" + (e.code || "error") + ")."); }
 }
 
 // leaving: a guest removes itself; the host ending the game deletes the game, its players and its chat
@@ -969,6 +1059,7 @@ async function leaveGame(quiet, notice) {
   if (ON.unsubRoom) ON.unsubRoom(); if (ON.unsubPlayers) ON.unsubPlayers();
   clearTimeout(ON.autoNext); clearTimeout(ON.lobbyTimer);
   Object.assign(ON, { role:null, code:null, players:{}, lastAct:{}, state:null, unsubRoom:null, unsubPlayers:null });
+  closeTeamEditor();
   HereChat.setRoom(null);
   document.body.classList.remove("online-guest"); $("restart-btn").textContent = "New game"; $("again-btn").textContent = "Play again";
   if (role === "guest") { S.teams = setup.teams.slice(0, setup.count).map(t => ({ name:t.name, color:t.color, score:0, streak:0, played:0, results:[] })); renderTeams(); }
@@ -992,11 +1083,13 @@ L.end.addEventListener("click", () => { sfx.pop(); leaveGame(); });
 L.close.addEventListener("click", () => { sfx.pop(); closeLobby(); if (ON.role === "host" && S.phase !== "setup") openSetup(); });
 L.joinForm.addEventListener("submit", e => { e.preventDefault(); joinGame(L.joinCode.value); });
 L.joinCode.addEventListener("input", () => { L.joinCode.value = L.joinCode.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6); });
-L.pick.addEventListener("click", e => { const b = e.target.closest(".tpick"); if (b) setMyTeam(+b.dataset.team); });
+L.pick.addEventListener("click", e => { const b = e.target.closest(".tpick"); if (b) setMyTeam(b.dataset.team); });
+L.own.addEventListener("click", () => { sfx.pop(); openTeamEditor(); });
+$("join-other-btn").addEventListener("click", () => { sfx.pop(); closeTeamEditor(); els.setup.hidden = true; document.body.classList.remove("in-setup"); openLobby(); });
 L.start.addEventListener("click", () => {
   sfx.pop();
   if (ON.role === "guest") { closeLobby(); if (ON.state) { const st = ON.state; ON.state = null; applyState(st); } return; }
-  if (setup.teams.slice(0, setup.count).some(t => !t.cats.size)) { closeLobby(); updateSummary(); return; }
+  if (setup.teams.slice(0, setup.count).some(t => !t.cats.size)) { closeLobby(); updateSummary(); toast("Pick the topics for the teams on this device first."); return; }
   closeLobby(); audio(); sfx.honk(); newGame();
 });
 L.edit.addEventListener("click", () => { sfx.pop(); closeLobby(); });
