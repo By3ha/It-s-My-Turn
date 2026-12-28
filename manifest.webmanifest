@@ -1,7 +1,7 @@
 {
   "name": "It's My Turn",
   "short_name": "It's My Turn",
-  "description": "A team trivia game show: 50,050 questions across 18 topics, 2 to 6 teams.",
+  "description": "A trivia game show: 85,020 questions across 20 topics. Play solo, or online with up to 20 players.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

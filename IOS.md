@@ -7,7 +7,7 @@ The web game is wrapped as a native iOS app with [Capacitor](https://capacitorjs
 | Bundle ID | `com.by3ha.itsmyturn` |
 | Minimum iOS | 16.0, iPhone and iPad |
 | Version | 1.2 (build 6) |
-| Already done in this repo | Xcode project (`ios/`), app icon, launch screen, Sign in with Apple entitlement, “no encryption” export answer, Google URL type, account deletion in the app, online games across devices, game chat (16+ check, rules filter, report/hide/delete, deleted when the game ends), privacy policy (`privacy.html`), practice-only disclaimer |
+| Already done in this repo | Xcode project (`ios/`), app icon, launch screen, Sign in with Apple entitlement, “no encryption” export answer, Google URL type, account deletion in the app, solo play and open online games for up to 20 players (no host, no code), game chat (16+ check, rules filter, report/hide/delete, deleted when the game ends), privacy policy (`privacy.html`), practice-only disclaimer |
 
 ## What you need
 
@@ -83,7 +83,7 @@ Sign in with Apple works best on a real device; on a simulator, sign in to an Ap
 
 <https://appstoreconnect.apple.com> → **Apps → + → New App**:
 
-- **Platform:** iOS · **Name:** It’s My Turn (if the name is taken, try something like *It’s My Turn: Team Trivia*) · **Primary language:** English
+- **Platform:** iOS · **Name:** It’s My Turn (if the name is taken, try something like *It’s My Turn: Trivia*) · **Primary language:** English
 - **Bundle ID:** `com.by3ha.itsmyturn` (it appears after the first time Xcode signs the app; if not, add it at developer.apple.com → Identifiers)
 - **SKU:** `its-my-turn`
 
@@ -98,7 +98,7 @@ Then fill in the app’s page:
   - No other data types (no ads, analytics, location or purchases).
 - **Age rating:** answer *None* to the content questions, and **Yes** to *User-Generated Content* and *Messaging and Chat*. The chat rules say players must be 16 or older, so if App Store Connect calculates a lower rating, raise it to **16+** (App Store Connect lets you choose a higher age rating than the calculated one).
 - **Screenshots:** iPhone **6.9″** (1320 × 2868) and iPad **13″** (2064 × 2752). Run the largest *Pro Max* iPhone simulator and the *iPad Pro 13-inch* simulator and press **⌘S** to save screenshots. (To skip iPad, change *Supported Destinations* in Xcode to iPhone only before uploading.)
-- **App Review notes:** “No account is needed: tap *Play as a guest*. Sign-in (email, Google or Apple) is optional. Accounts can be deleted from the name menu at the top right → Delete account. Online games: on the setup page pick a topic, tap *Host online game* on one device, then *Join a game* with the code on another, which makes its own team with its own topics (up to 6 teams). Each online game has its own chat (bubble at the top), deleted when the host ends or quits the game: before chatting, players confirm they are 16 or older and agree to the rules (no sexual talk, no abuse, nothing offensive); messages with sexual, abusive or offensive words are not sent, and the server rejects the worst words too; every message has ⋯ → Report (saved for the developer to review) and Hide (blocks that player on the device); players can delete their own messages, and deleting an account deletes its messages. UAE law, RTA and DHA questions are practice material, with a disclaimer on the setup screen.”
+- **App Review notes:** “No account is needed: tap *Play as a guest*. Sign-in (email, Google or Apple) is optional. Accounts can be deleted from the name menu at the top right → Delete account. To play: pick a topic, then tap *Play solo*, or *Play together* to join an open online game (no host and no code). To try online play, tap *Play together* on two devices: the second joins the first one’s game, which starts 30 seconds later or when a player taps *Start now* (up to 20 players a game). Each online game has its own chat (bubble at the top), deleted when the game ends: before chatting, players confirm they are 16 or older and agree to the rules (no sexual talk, no abuse, nothing offensive); messages with sexual, abusive or offensive words are not sent, and the server rejects the worst words too; every message has ⋯ → Report (saved for the developer to review) and Hide (blocks that player on the device); players can delete their own messages, and deleting an account deletes its messages. UAE law, RTA and DHA questions are practice material, with a disclaimer on the setup screen.”
 
 ## 8. Upload and submit
 
@@ -112,7 +112,7 @@ Then fill in the app’s page:
 App Review expects reports to be acted on (guideline 1.2). Every few days open the Firebase console → **Firestore Database → Data**:
 
 - **reports** lists reported messages (message text, the sender’s `uid`, who reported it).
-- Chats belong to online games: **rooms → (game code) → chat**. They are deleted when the host ends or quits the game. If the host’s app closes before the game is ended, nobody can open that game or its chat after 12 hours, and the host’s device deletes it the next time the app opens. (On the paid Blaze plan you can also add a Firestore TTL policy on the `expiresAt` field of the `rooms`, `players` and `chat` collection groups, so Firebase deletes leftovers by itself.) To remove a message sooner, find it there and delete the document.
+- Chats belong to online games: **rooms → (game id) → chat**. They are deleted when the game ends, and the last player to leave deletes the game. A game everyone walked away from is hidden after 12 hours and deleted the next time one of its players opens the app. (On the paid Blaze plan you can also add a Firestore TTL policy on the `expiresAt` field of the `rooms` and `chat` collection groups, so Firebase deletes leftovers by itself.) To remove a message sooner, find it there and delete the document.
 - To ban a player, go to **Authentication → Users**, search for their `uid` and **Disable** the account — they can no longer sign in or post.
 
 ## Updating the app later
