@@ -1,7 +1,7 @@
 /* It’s My Turn — game chat
    Each online game has its own chat for the players in it (Cloud Firestore: rooms/{code}/chat). The chat button
-   only shows while you are in an online game; when the host ends the game, its chat is deleted; an abandoned
-   game’s chat is hidden after 12 hours (firestore.rules) and deleted when the host’s app next opens. The Firestore SDK is loaded only when it is first needed.
+   only shows while you are in an online game; when the game ends or its last player leaves, its chat is
+   deleted; an abandoned game’s chat is hidden after 12 hours (firestore.rules) and deleted when a player’s app next opens. The Firestore SDK is loaded only when it is first needed.
    Chat rules: 16+ only, no sexual talk, no abuse, nothing offensive.
    Players confirm they are 16 or older and agree to the rules before posting; messages with sexual, abusive or
    offensive words are not sent (and are hidden if one ever gets through); any message can be reported (saved for
@@ -19,7 +19,7 @@ const C = {
 if (!C.panel || !window.HereAuth) return;
 
 let fs = null, db = null, unsub = null, me = null, messages = [], lastSent = 0, seenAt = 0;
-let room = null; // the online game this device is in: { code, host }
+let room = null; // the online game this device is in: { code } (the game’s id)
 const EXPIRES_MS = 12 * 3600 * 1000;
 
 /* ---------- small helpers ---------- */
@@ -238,15 +238,15 @@ HereAuth.onChange(user => {
 window.HereChat = {
   breaksRules,
   name: u => chatName(u),
-  // a game ended or was quit: close the chat and forget its messages (the host deletes them from the database)
+  // a game ended or was quit: close the chat and forget its messages
   clear() { reset(); close(); },
-  // the online game whose chat to show (code), or null when this device leaves the game: the chat closes and empties
-  setRoom(code, host) {
-    const next = code ? { code, host: !!host } : null;
-    if ((next && next.code) === (room && room.code)) { room = next; return; }
+  // the game whose chat to show (its id), or null when this device leaves the game: the chat closes and empties
+  setRoom(id) {
+    const next = id ? { code: id } : null;
+    if ((next && next.code) === (room && room.code)) return;
     room = next; reset(); close();
     C.btn.hidden = !me || !room;
-    C.sub.textContent = room ? "Players in game " + room.code : "";
+    C.sub.textContent = room ? "Everyone in this game" : "";
   },
   // removes everything this player posted (called before their account is deleted): the current game’s chat
   // and the old shared chat from earlier versions

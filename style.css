@@ -180,6 +180,8 @@ body.in-setup .overlay.setup{padding-top:calc(var(--bar,61px) + env(safe-area-in
 /* the online-game lobby sits over the setup page and keeps the top bar (chat, sound, account) usable */
 #lobby{z-index:52}
 body.lobby-open .topbar{z-index:56}
+/* playing together: the top bar (chat, Leave game) stays usable while another player's turn card shows */
+body.online .topbar{z-index:55}
 body.lobby-open #lobby{padding-top:calc(var(--bar,61px) + env(safe-area-inset-top,0px))}
 
 /* setup page */
@@ -266,11 +268,6 @@ body.lobby-open #lobby{padding-top:calc(var(--bar,61px) + env(safe-area-inset-to
 .podium .pscore{font-weight:800;font-size:1.35rem;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 
 /* team count + colour swatches (setup) */
-.count-row{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
-.stepper{display:inline-flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px}
-.step{width:46px;height:40px;border:none;border-radius:10px;background:transparent;color:var(--ink-2);font-weight:800;font-size:1.05rem;cursor:pointer;transition:background .15s,color .15s}
-.step[aria-checked="true"]{background:linear-gradient(135deg,var(--red),var(--red-deep));color:var(--white);box-shadow:0 6px 16px rgba(229,56,59,.3)}
-.step:active{transform:scale(.95)}
 .swatches{display:flex;flex-wrap:wrap;gap:8px;margin-top:-4px}
 .sw{position:relative;width:32px;height:32px;border-radius:50%;border:2px solid transparent;background:var(--sw);cursor:pointer;padding:0;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);transition:transform .12s}
@@ -357,7 +354,6 @@ body.lobby-open #lobby{padding-top:calc(var(--bar,61px) + env(safe-area-inset-to
   .user-name{display:none}
   .user-btn{padding:0 4px}
   .ghost-btn{padding:0 12px}
-  .step{width:42px}
   .team-setup{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:380px){
@@ -436,55 +432,48 @@ body.lobby-open #lobby{padding-top:calc(var(--bar,61px) + env(safe-area-inset-to
   .tscore{font-size:1.2rem}
   .keys{display:none}
 }
-/* online game: the card on the setup page, the lobby and the watching state */
-.online-card{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0 6px;padding:16px 18px;border-radius:22px;
-  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(246,196,83,.35);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-.online-icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none;color:#2a1c00;background:linear-gradient(180deg,#ffe28a,var(--gold) 55%,var(--gold-deep))}
-.online-icon svg{width:24px;height:24px}
-.online-text{flex:1;min-width:200px;display:flex;flex-direction:column;gap:2px}
-.online-text b{font-size:1rem;font-weight:800}
-.online-text span{font-size:.86rem;color:var(--ink-2)}
-.online-actions{display:flex;gap:8px;flex-wrap:wrap}
-.online-actions .ghost-btn{height:42px}
+/* home: play solo or together */
+.team-setup.solo{grid-template-columns:minmax(0,640px);justify-content:center}
+.play-btns{display:flex;gap:10px;flex-wrap:wrap}
+.play-btns .big{min-width:170px}
+.ghost-btn.big{height:56px;padding:0 22px;font-size:1.02rem;font-weight:800}
 .ghost-btn.quiet{color:var(--ink-3)}
-.lobby-card{position:relative;margin:auto;width:min(460px,100%);background:var(--panel);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);
+/* playing together: the waiting room and watching another player's turn */
+.lobby-card{position:relative;margin:auto;width:min(460px,100%);max-height:calc(100dvh - 40px);background:var(--panel);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);
   padding:26px 22px 22px;display:flex;flex-direction:column}
 .lobby-card h2{margin:0 0 4px;font-size:1.5rem;font-weight:800}
 .lobby-card .sub{margin:0 0 14px;color:var(--ink-2);font-size:.95rem}
-.lobby-card .label{display:block;margin:14px 0 8px}
-.lobby-x{position:absolute;top:14px;right:14px}
-.join-form{display:flex;gap:8px}
-.join-form input{flex:1;min-width:0;height:54px;border-radius:16px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);
-  font:inherit;font-size:1.5rem;font-weight:800;letter-spacing:.3em;text-align:center;text-transform:uppercase}
-.join-form input:focus{outline:none;border-color:rgba(246,196,83,.7);box-shadow:0 0 0 3px rgba(246,196,83,.18)}
-.join-form .primary-btn{height:54px}
-.room-code{font-size:2.6rem;font-weight:800;letter-spacing:.22em;color:var(--gold);text-shadow:0 0 24px rgba(246,196,83,.35);font-variant-numeric:tabular-nums}
-.team-pick{display:flex;flex-wrap:wrap;gap:8px}
-.tpick{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px 0 6px;border-radius:999px;cursor:pointer;font:inherit;font-weight:700;font-size:.9rem;color:var(--ink);
-  background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.14)}
-.tpick .avatar.sm{background:var(--tg,var(--surface-2))}
-.tpick.watch{padding:0 14px;color:var(--ink-2)}
-.tpick[aria-pressed="true"]{border-color:rgba(246,196,83,.8);box-shadow:0 0 0 1px rgba(246,196,83,.5),0 0 14px rgba(246,196,83,.25);background:linear-gradient(180deg,rgba(246,196,83,.2),rgba(246,196,83,.05))}
-.players{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.players li{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:var(--surface);font-size:.92rem}
+.lobby-count{font-weight:700;color:var(--ink-2);margin:0 0 10px}
+.lobby-count b{font-size:2.2rem;font-weight:800;color:var(--gold);text-shadow:0 0 24px rgba(246,196,83,.35);font-variant-numeric:tabular-nums}
+.players{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;overflow-y:auto;min-height:0}
+.players li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:var(--surface);font-size:.92rem;animation:alertin .35s ease-out}
 .players li b{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .players li span:last-child{color:var(--ink-3);font-weight:600;font-size:.82rem}
-.pdot{width:10px;height:10px;border-radius:50%;background:var(--tc,var(--line-2));flex:none}
+.players .avatar.sm{width:28px;height:28px;font-size:.8rem;background:var(--tg)}
 .lobby-status{margin:14px 0 0;color:var(--ink-2);font-size:.88rem}
 .lobby-actions{display:grid;gap:8px;margin-top:16px}
 .lobby-actions .ghost-btn{height:44px}
 .answers.watching .ans{pointer-events:none}
 .answers.watching .ans:not(.right):not(.wrong){opacity:.78}
-.ans.pending{border-color:rgba(246,196,83,.8);box-shadow:0 0 0 3px rgba(246,196,83,.2)}
+.team.away{opacity:.5}
 .toast{position:fixed;z-index:80;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:min(520px,calc(100% - 32px));
   background:rgba(24,24,27,.96);border:1px solid var(--line-2);color:var(--ink);font-weight:600;font-size:.92rem;padding:12px 16px;border-radius:14px;box-shadow:var(--shadow);text-align:center}
-
-/* a joined device making its own team: just that team, no team count or online card */
-#join-other-btn{display:none}
-body.join-mode #join-other-btn{display:inline-flex;height:48px}
-body.join-mode .count-row,body.join-mode #online-card,body.join-mode .setup-hero .stats{display:none}
-.step:disabled{opacity:.35;cursor:not-allowed}
+/* more than six players: a compact scoreboard (a column on wide screens, a sideways strip on phones), and a scrolling podium */
+.teams.crowd{gap:6px}
+.teams.crowd .team{padding:8px 10px;gap:4px;border-radius:16px}
+.teams.crowd .tscore{font-size:1.2rem}
+.teams.crowd .tsub,.teams.crowd .playing{display:none}
+.teams.crowd .bar15{gap:2px} .teams.crowd .seg{height:4px}
+.podium.long{max-height:46vh;overflow-y:auto}
+.end-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.end-actions .big{flex:1 1 140px}
+@media (max-width:960px){
+  .teams.crowd{display:flex;flex-direction:row;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+  .teams.crowd .team{flex:0 0 132px;scroll-snap-align:center}
+}
+@media (max-width:640px){
+  .play-btns{width:100%} .play-btns .big{flex:1;min-width:0}
+}
 /* chat (side panel on wide screens, full screen on phones) */
 .chat-btn{position:relative}
 .chat-dot{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--panel),0 0 10px rgba(246,196,83,.8)}
